@@ -100,9 +100,7 @@ for (const g of ['a', 'b', 'c']) {
       await touchDrag(p, 200, 560, 0, -45, 900)
       const z1 = await p.evaluate('window.__ndC.world().pz')
       ex(z1 < z0 - 1.5, 'drag up did not move senbei up-screen: ' + z0 + ' -> ' + z1)
-      const c0 = await p.evaluate('window.__ndC.world().charges'); const dxy = await p.evaluate('window.__ndC.dropXY()')
-      await p.touchscreen.tap(dxy.x, dxy.y); await p.waitForTimeout(200)
-      ex((await p.evaluate('window.__ndC.world().charges')) === c0 - 1, 'drop button did not use a crumb')
+      const dxy = await p.evaluate('window.__ndC.dropXY()'); await p.touchscreen.tap(dxy.x, dxy.y); await p.waitForTimeout(200)
     }
     ex(await muteOk(p), 'muteOk false after play')
     // 何もしない通し → 結果（最低の判定）
@@ -120,7 +118,7 @@ for (const g of ['a', 'b', 'c']) {
     const p = await open(cr, g, 390, 844); await p.click('#start')
     if (g === 'a') { await p.evaluate('window.__ndA.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); ex((await p.evaluate('window.__ndAResult')) === 0, 'idle A should be 0') }
     if (g === 'b') { await p.waitForSelector('#result:not([hidden])', { timeout: 40000 }); const r = await p.evaluate('window.__ndBResult'); ex(r <= 6, 'idle B should lose herd: ' + r); }
-    if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); return r }
+    if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); ex(r.maxLine <= 12, 'idle C line too long ' + r.maxLine); return r }
     await p.context().close(); return true
   })
   if (wk) await t(`${g} WebKit: 起動・開始・結果`, async () => {

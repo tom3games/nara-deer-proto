@@ -22,7 +22,7 @@ while (Date.now() - t0 < 66000) {
   tries++
   for (const k of seq) {
     await p.mouse.move(xy.x, xy.y); await p.mouse.down()
-    await sleep(k ? 650 + Math.random() * 200 : 150 + Math.random() * 120)
+    await sleep(mode === 'sloppy' ? (k ? 400 + Math.random() * 450 : 130 + Math.random() * 290) : (k ? 650 + Math.random() * 200 : 150 + Math.random() * 120))
     await p.mouse.up(); await sleep(280 + Math.random() * 120)
   }
   await sleep(300)

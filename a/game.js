@@ -4,7 +4,7 @@ guards()
 
 const DUR = 60
 const SHORT_MAX = 0.4       // これ未満は短、以上は長
-const SLOTS = [{ x: -3.7, z: -7.5, rate: 0.89 }, { x: 0, z: -9.5, rate: 1 }, { x: 3.7, z: -7.5, rate: 1.26 }]
+const SLOTS = [{ x: -2.5, z: -7.2, rate: 0.89 }, { x: 0, z: -9.5, rate: 1 }, { x: 2.5, z: -7.2, rate: 1.26 }]
 const POSES_IDLE = ['idle', 'idle2', 'eat3']
 
 const stage = makeStage({ fov: 52, fog: [0xd6e4e6, 26, 70] })
@@ -22,7 +22,7 @@ let S = null   // 1プレイの状態
 function newPhrase(len) { const p = []; for (let i = 0; i < len; i++) p.push(R() < 0.5 ? 0 : 1); return p }
 const key = p => p.join('')
 function pickPhrases(level) {
-  const lenLo = level < 2 ? 2 : level < 5 ? 3 : 3, lenHi = level < 2 ? 3 : 4
+  const lenLo = level < 1 ? 2 : 3, lenHi = level < 1 ? 3 : 4
   const out = []
   let tries = 0
   while (out.length < 3 && tries++ < 200) {
@@ -50,7 +50,7 @@ function mkHerd(slot, phrases, size, startDelay = 0) {
     d.lead = lead; h.deer.push(d)
   }
   const el = document.createElement('div'); el.className = 'board'
-  for (const k of h.phrase) { const s = document.createElement('span'); s.className = k ? 'l' : 's'; el.appendChild(s) }
+  for (const k of h.phrase[0]) { const s = document.createElement('span'); s.className = k ? 'l' : 's'; el.appendChild(s) }
   boards.appendChild(el); h.board = el; el.style.opacity = 0
   return h
 }
@@ -211,7 +211,7 @@ function herdStep(h, dt) {
     h.deer.forEach((d, i) => { if (i === 0) return; if (!d.pz || d.pz < h.t) { d.pz = h.t + 1.5 + R() * 3; d.pose = POSES_IDLE[Math.floor(R() * 3)] } })
     // 板の位置
     const p = project(camera, stage.cv, lead.x, 2.1, lead.z)
-    h.board.style.left = p.x + 'px'; h.board.style.top = p.y + 'px'
+    const bw = h.board.offsetWidth / 2 + 6; h.board.style.left = clamp(p.x, bw, innerWidth - bw) + 'px'; h.board.style.top = p.y + 'px'
     return
   }
   if (h.state === 'come') {
