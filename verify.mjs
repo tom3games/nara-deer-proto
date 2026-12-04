@@ -1,0 +1,136 @@
+import './mute-auto.mjs'
+import { MUTE_LAUNCH, muteContext } from './mute.mjs'
+import { chromium, webkit } from 'playwright'
+import { spawn } from 'node:child_process'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+const ROOT = import.meta.dirname, PORT = 5672
+const server = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT) } })
+await new Promise(r => setTimeout(r, 500))
+const base = `http://localhost:${PORT}/`
+const results = []; let fail = 0
+async function t(name, fn) { try { const r = await fn(); if (r === false) throw new Error('false'); results.push(`ok   ${name}${r && r !== true ? '  ' + JSON.stringify(r) : ''}`) } catch (e) { fail++; results.push(`FAIL ${name}  ${String(e.message).split('\n')[0]}`) } }
+const ex = (c, m) => { if (!c) throw new Error(m) }
+const SIZES = [[360, 640], [390, 844], [430, 932]]
+const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+const only = process.argv[2]
+
+async function open(browser, game, w, h, touch = true) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: 'ja-JP' })
+  await muteContext(ctx)
+  const p = await ctx.newPage(); p.errs = []
+  p.on('pageerror', e => p.errs.push('pageerror ' + e.message))
+  p.on('console', m => { if (m.type() === 'error') p.errs.push('console ' + m.text()) })
+  p.on('requestfailed', r => p.errs.push('reqfail ' + r.url()))
+  await p.goto(base + game + '/'); await p.waitForFunction(`window.__nd${game.toUpperCase()}Ready`, null, { timeout: 30000 })
+  p.cdp = browser.browserType().name() === 'chromium' ? await ctx.newCDPSession(p) : null
+  return p
+}
+const fit = p => p.evaluate(() => { const H = innerHeight, W = innerWidth, de = document.documentElement, bad = []
+  if (de.scrollHeight > H + 1) bad.push('scrollH ' + de.scrollHeight + '>' + H); if (de.scrollWidth > W + 1) bad.push('scrollW')
+  for (const el of document.querySelectorAll('button,a.link,.ema,.big,h1,.lead,.rank')) { if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; if (el.closest('[hidden]') || getComputedStyle(el).display === 'none') continue; const r = el.getBoundingClientRect(); if (r.width && (r.bottom > H + 1 || r.top < -1 || r.right > W + 1 || r.left < -1)) bad.push((el.id || el.className || el.tagName) + ':' + [r.left, r.top, r.right, r.bottom].map(Math.round)) }
+  return bad })
+// 本物の指（CDP のタッチ）で押す・離す。chromium のみ
+async function touchHold(p, x, y, ms) { await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(ms); await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) }
+async function touchDrag(p, x, y, dx, dy, ms) { await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(80); await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] }); await p.waitForTimeout(ms); await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) }
+const muteOk = p => p.evaluate(() => window.__muteOk ? window.__muteOk() : false)
+
+const cr = await chromium.launch({ ...MUTE_LAUNCH, args: [...MUTE_LAUNCH.args, ...GL] })
+let wk = null; try { wk = await webkit.launch() } catch (e) { results.push('note webkit launch failed ' + e.message.split('\n')[0]) }
+
+// 静的な検査
+await t('静的: 後読み正規表現・絵文字・合成音が無い', () => {
+  const walk = d => readdirSync(d).flatMap(f => { const p = d + '/' + f; if (/node_modules|lib$|shots|tools|\.git/.test(p)) return []; return statSync(p).isDirectory() ? walk(p) : [p] })
+  const files = walk(ROOT).filter(f => /\.(js|html|mjs)$/.test(f) && !/verify\.mjs|mute|probe/.test(f))
+  const bad = []
+  for (const f of files) { const s = readFileSync(f, 'utf8'); if (/\(\?<[=!]/.test(s)) bad.push(f + ' lookbehind'); if (/createOscillator/.test(s)) bad.push(f + ' oscillator'); if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(s)) bad.push(f + ' emoji') }
+  ex(!bad.length, bad.join(', ')); return files.length
+})
+await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
+
+for (const g of ['a', 'b', 'c']) {
+  if (only && only !== g) continue
+  const NS = g.toUpperCase()
+  for (const [w, h] of SIZES) {
+    await t(`${g} ${w}x${h} タイトル・遊ぶ・結果が一画面`, async () => {
+      const p = await open(cr, g, w, h)
+      const out = {}
+      out.title = await fit(p)
+      await p.click('#start'); await p.waitForTimeout(1500)
+      out.play = await fit(p)
+      await p.screenshot({ path: `shots/v_${g}_play_${w}.png` })
+      await p.evaluate(`(()=>{const s=window.__nd${NS}.S; s.left=0.05; ${g === 'c' ? '' : ''}})()`)
+      await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
+      out.result = await fit(p)
+      await p.screenshot({ path: `shots/v_${g}_result_${w}.png` })
+      ex(!p.errs.length, p.errs.join(' | '))
+      ex(!out.title.length && !out.play.length && !out.result.length, JSON.stringify(out))
+      await p.context().close(); return true
+    })
+  }
+  await t(`${g} Chromium: 本物の指で遊んで進む・無音・リトライ`, async () => {
+    const p = await open(cr, g, 390, 844)
+    await p.click('#start'); await p.waitForTimeout(800)
+    ex(await muteOk(p), 'muteOk false after start')
+    if (g === 'a') {
+      // 先頭の節を、指の長押しで再現
+      let got = 0
+      for (let i = 0; i < 12 && !got; i++) {
+        const ph = await p.evaluate('window.__ndA.phrases()')
+        if (!ph.length) { await p.waitForTimeout(400); continue }
+        const xy = await p.evaluate('window.__ndA.btnXY()')
+        for (const k of ph[0].phrase) { await touchHold(p, xy.x, xy.y, k ? 700 : 160); await p.waitForTimeout(220) }
+        await p.waitForTimeout(500); got = await p.evaluate('window.__ndA.count()')
+      }
+      ex(got > 0, 'herd did not come by real touch')
+    } else if (g === 'b') {
+      let got = 0
+      for (let i = 0; i < 60 && got < 3; i++) {
+        const pend = await p.evaluate('window.__ndB.pending()'), now = await p.evaluate('window.__ndB.now()')
+        const q = pend[0]; if (!q) { await p.waitForTimeout(80); continue }
+        if (now < q.early + 0.3) { await p.waitForTimeout(80); continue }
+        const xy = await p.evaluate('window.__ndB.btnXY()')
+        if (q.type === 1) await touchHold(p, xy.x, xy.y, 140)
+        else if (q.type === 2) await touchHold(p, xy.x, xy.y, 650)
+        else { await touchHold(p, xy.x, xy.y, 100); await p.waitForTimeout(140); await touchHold(p, xy.x, xy.y, 100) }
+        await p.waitForTimeout(700); got = await p.evaluate('window.__ndB.S.wins')
+      }
+      ex(got >= 1, 'no bow matched by real touch')
+    } else {
+      const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
+      await touchDrag(p, 200, 560, 0, -45, 900)
+      const z1 = await p.evaluate('window.__ndC.world().pz')
+      ex(z1 < z0 - 1.5, 'drag up did not move senbei up-screen: ' + z0 + ' -> ' + z1)
+      const c0 = await p.evaluate('window.__ndC.world().charges'); const dxy = await p.evaluate('window.__ndC.dropXY()')
+      await p.touchscreen.tap(dxy.x, dxy.y); await p.waitForTimeout(200)
+      ex((await p.evaluate('window.__ndC.world().charges')) === c0 - 1, 'drop button did not use a crumb')
+    }
+    ex(await muteOk(p), 'muteOk false after play')
+    // 何もしない通し → 結果（最低の判定）
+    await p.evaluate(`window.__nd${NS}.S.left = 0.05`)
+    if (g === 'b') await p.evaluate('window.__ndB.S.left = 0.05')
+    await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
+    await p.click('#retry'); await p.waitForTimeout(600)
+    ex(await p.evaluate('!document.querySelector("#result").hidden === false'), 'retry did not leave result')
+    const S = await p.evaluate(`!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
+    ex(S, 'retry did not restart the run')
+    ex(!p.errs.length, p.errs.join(' | '))
+    await p.context().close(); return true
+  })
+  await t(`${g} 何もしない通しが最低の結果`, async () => {
+    const p = await open(cr, g, 390, 844); await p.click('#start')
+    if (g === 'a') { await p.evaluate('window.__ndA.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); ex((await p.evaluate('window.__ndAResult')) === 0, 'idle A should be 0') }
+    if (g === 'b') { await p.waitForSelector('#result:not([hidden])', { timeout: 40000 }); const r = await p.evaluate('window.__ndBResult'); ex(r <= 6, 'idle B should lose herd: ' + r); }
+    if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); return r }
+    await p.context().close(); return true
+  })
+  if (wk) await t(`${g} WebKit: 起動・開始・結果`, async () => {
+    const p = await open(wk, g, 390, 844, false)
+    await p.click('#start'); await p.waitForTimeout(1500)
+    await p.evaluate(`window.__nd${NS}.S.left = 0.05`)
+    await p.waitForSelector('#result:not([hidden])', { timeout: 10000 })
+    ex(await muteOk(p), 'muteOk false (webkit)')
+    ex(!p.errs.length, p.errs.join(' | ')); await p.context().close(); return true
+  })
+}
+console.log(results.join('\n')); console.log(fail ? `\n${fail} FAIL` : '\nALL OK')
+await cr.close(); if (wk) await wk.close(); server.kill(); process.exit(fail ? 1 : 0)

@@ -1,0 +1,11 @@
+- snd/birds.mp3: File:Reveil_des_oiseaux.ogg / Joseph Sardin / CC0
+- snd/step1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/step2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/wind.mp3: Wind / IgnasD / CC0
+- snd/ok.mp3: Interface Sounds / Kenney / CC0
+- snd/ng.mp3: Interface Sounds / Kenney / CC0
+- assets/deer.glb: Deer / Quaternius / CC0 / https://poly.pizza/m/T6Cs7tmMHJ （Animated Animal Pack の1体）
+- 使っていない取得物: ARP-Solina Horn（シンセの音）, American Elk Bugling（エルク。シカ違い）, Horn_fifths（未使用）
+
+- snd/horn1.mp3, horn2.mp3, horn3.mp3: File:Hunting horn tone.ogg（Commons）から3音を切り出し / Alon-De-Lon / CC0
+- 使わなかった: Pararira Horn (D)(G)（ケニアのマタトゥ=乗合バスのクラクション楽器で、ホルンの音ではなかった）

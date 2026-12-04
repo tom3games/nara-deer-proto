@@ -1,0 +1,13 @@
+node_modules
+.DS_Store
+shots/
+node_modules
+snd/horn_hunt.mp3
+shots/
+tools/out/
+snd/horn_d.mp3
+snd/horn_g.mp3
+snd/horn_call.mp3
+snd/horn_hunt.mp3
+a/probe.html
+PROGRESS.md
