@@ -9,7 +9,7 @@ const exec = (js, args = []) => api('POST', S('/execute/sync'), { script: js, ar
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const shot = async name => { const b64 = await api('GET', S('/screenshot')); writeFileSync('shots/ios_' + name + '.png', Buffer.from(b64, 'base64')) }
 const res = {}
-for (const g of ['a', 'b', 'c']) {
+for (const g of (process.argv[4] || 'abc').split('')) {
   const NS = g.toUpperCase(), out = { errs: [] }
   await api('POST', S('/url'), { url: BASE + g + '/' })
   for (let i = 0; i < 40; i++) { if (await exec(`return !!window.__nd${NS}Ready`)) break; await sleep(500) }
@@ -17,7 +17,7 @@ for (const g of ['a', 'b', 'c']) {
   out.ua = (await exec('return navigator.userAgent')).slice(0, 80)
   out.fit0 = await exec('return [document.documentElement.scrollHeight, innerHeight, innerWidth].join(",")')
   await shot(g + '_title')
-  await exec(`document.getElementById('start').click()`); await sleep(3500)
+  await exec(`document.getElementById('start').click()`); await sleep(g === 'a' ? 9000 : 3500)
   out.fitPlay = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
   // 押して進める（pointer イベントを本物と同じ順で送る）
   if (g === 'a') {
