@@ -293,11 +293,11 @@ const sfx = (n, o) => { if (S && !S.sim) Snd.play(n, o) }
 
 // ---- コース ----
 // 道は -Z へまっすぐ。s = 走った距離（z = -s）。横は x（道の幅 ±2.9 を自由に動く）
-const CH = 20, GOAL_CH = 40
+const CH = 20, GOAL_CH = 50
 const S_GOAL = GOAL_CH * CH + 6
 const GO_T = 0.8, XMAX = 2.9
 // 難しさ（検査の時は __ndF.tune で変えて回す）
-const TUNE = { base: 10, thV: 11.2, panic: 0.4, rub: 0.12, rubAt: 12, late: 0.4, bit: 0.8, tau: 1.6, maxB: 5.5, drop: 0.3, pick: 0.42, stV: 6, stT: 0.45, detour: 0.5, reach: 4.2, trick: 0.4, dash: 2.5, tackCD: 0.8, rivN: 1, rivEvery: 12, wander: 0.35, thLat: 2.0, early: 3, gap0: 12.5, keep: 0.75, tkB: 0.8 }
+const TUNE = { base: 10, thV: 10.85, panic: 0.4, rub: 0.03, rubAt: 12, late: 0.4, bit: 0.8, tau: 1.6, maxB: 5.5, drop: 0.3, pick: 0.42, stV: 6, stT: 0.45, detour: 0.5, reach: 4.2, trick: 0.4, dash: 2.5, tackCD: 0.8, rivN: 1, rivEvery: 12, wander: 0.35, thLat: 2.0, early: 0, gap0: 12.5, keep: 0.75, tkB: 0.8, lead: 9, headT: 0, head: 0, start0: 12, endB: 0.6, fresh: 3, freshEnd: 0.7 }
 let S = null
 const HGT = { taru: 0.85, kago: 0.8, kasa: 0.7, lantern: 1.45, sao: -1, nobori: -1, cart: 9, tourist: 9, herd: 9 }
 const NEED = { taru: 'jump', kago: 'jump', kasa: 'jump', lantern: 'vault', sao: 'slide', nobori: 'slide', cart: 'wall', tourist: 'block', herd: 'block' }
@@ -496,8 +496,8 @@ function start(seed, opt = {}) {
   const R = rng(seed)
   S = { R, seed, t: 0, sim: !!opt.sim, preview: !!opt.preview, over: false, course: genCourse(R), thrown: [], bits: [], rivals: [],
     you: { s: 0, x: 0, tx: 0, v: 0, boost: 0, y: 0, st: 'run', stT: 0, air: null, stumbles: 0, picks: 0, tackles: 0, tackleHits: 0, cd: 0, lean: 0, wrong: false },
-    th: { s: 7.5, x: 1.6, tx: 1.6, v: 0, y: 0, st: 'run', look: 0, turn: 0, throwAt: 10 + R() * 3, throwing: 0, climb: 0, yaw: Math.PI, dropT: 0 },
-    tricks: 0, minGap: 99, gap: 7.5, caught: false, catchT: 0, endAt: 0, forksRight: 0, forksSeen: 0, events: [], photo: null, snapAt: -1, crumbs: [], swarm: [], rivalAt: 3 }
+    th: { s: TUNE.start0, x: 1.6, tx: 1.6, v: 0, y: 0, st: 'run', look: 0, turn: 0, throwAt: 10 + R() * 3, throwing: 0, climb: 0, yaw: Math.PI, dropT: 0 },
+    tricks: 0, minGap: 99, gap: TUNE.start0, caught: false, catchT: 0, endAt: 0, forksRight: 0, forksSeen: 0, events: [], photo: null, snapAt: -1, crumbs: [], swarm: [], rivalAt: 3 }
   if (S.preview) { for (const c of S.course.ch.slice(0, 5)) build(c); S.you.s = 14; S.you.x = 0.55; S.th.s = 16.6; S.th.x = -0.6; S.you.v = 10; S.th.v = 10.6; return }
   if (!S.sim) {
     Snd.init(); Snd.loop('amb', '../snd/birds.mp3', 0.16); Snd.loop('city', '../snd/e_city.mp3', 0.1); Snd.loop('wind', '../snd/wind.mp3', 0.0001)
@@ -562,6 +562,8 @@ function canPounce(r = TUNE.reach) { return !forkAt(S.th.s + 3) && !forkAt(S.th.
 function tackle() {
   const y = S.you
   y.cd = TUNE.tackCD; S.events.push(['tackle', +S.t.toFixed(2)])
+  const herdIt = S.course.items.find(it => it.kind === 'herd' && !it.gone && it.s > y.s && it.s < y.s + 7 && Math.abs(it.x - y.x) < it.w + 0.6)
+  if (herdIt) { herdIt.gone = true; herdIt.split = 1; y.hitAny = true; y.boost = Math.min(TUNE.maxB, y.boost + TUNE.tkB); S.events.push(['split', +S.t.toFixed(2)]) }
   const person = S.course.items.find(it => it.kind === 'tourist' && !it.gone && it.s > y.s && it.s < y.s + 4 && Math.abs(it.x - y.x) < 1.0)
   if (person) { y.v = Math.min(y.v, 6); S.events.push(['tstop', +S.t.toFixed(2)]); return }
   y.st = 'tackle'; y.stT = 0.35; y.hitAny = false; y.tackles++
@@ -582,8 +584,8 @@ function update(dt) {
   const y = S.you, th = S.th, go = S.t >= GO_T
   // 泥棒
   if (th.st === 'run') {
-    const panic = (S.gap < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - th.s / (S_GOAL * 0.6)) : 0) + TUNE.late * th.s / S_GOAL - TUNE.rub * Math.max(0, S.gap - TUNE.rubAt)
-    const tgt = go ? TUNE.thV + panic - (th.throwing > 0 ? 1.4 : 0) : 5
+    const panic = (S.gap < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - th.s / (S_GOAL * 0.6)) : 0) + TUNE.late * th.s / S_GOAL + TUNE.endB * Math.max(0, th.s / S_GOAL - 0.88) / 0.12 + TUNE.fresh * Math.max(0, 1 - th.s / (S_GOAL * TUNE.freshEnd)) - TUNE.rub * Math.min(1, th.s / (S_GOAL * 0.5)) * Math.max(0, S.gap - TUNE.rubAt) + (S.t < TUNE.headT ? TUNE.head : 0)
+    const tgt = go ? TUNE.thV + panic - (th.throwing > 0 ? 1.4 : 0) : TUNE.lead
     th.v += (tgt - th.v) * Math.min(1, dt * 3); th.s += th.v * dt
     thiefThink(dt)
     if (th.s >= S_GOAL) { th.st = 'climb'; th.climb = 0; S.events.push(['roof', +S.t.toFixed(2)]) }
@@ -650,7 +652,7 @@ function update(dt) {
     // かけらを拾う
     for (const b of S.bits) {
       if (b.taken || b.s <= prevS) continue; if (b.s > y.s) break
-      if (Math.abs(y.x - b.x) < TUNE.pick) { b.taken = 1; y.picks++; y.boost = Math.min(TUNE.maxB, y.boost + TUNE.bit); y.lean = 1; sfx('crunch', { vol: 0.28, rate: 1.5 }) }
+      if (Math.abs(y.x - b.x) < TUNE.pick) { b.taken = 1; y.picks++; y.boost = Math.min(TUNE.maxB, y.boost + TUNE.bit); y.lean = 1; y.streak = S.t - (y.lastPick || -9) < 1.3 ? (y.streak || 0) + 1 : 1; y.lastPick = S.t; y.flash = 1; sfx('crunch', { vol: 0.3, rate: 1.2 + 0.09 * Math.min(10, y.streak), jitter: 0.02 }) }
     }
   }
   // ライバルの鹿（かけらを横取りしに来る）
@@ -837,13 +839,13 @@ function render() {
     else if (y.st === 'pounce') { play(deer, 'a', 'jump', 0.1, 1); pitch = 0.55 }
     else if (S.caught) play(deer, 'a', 'yes', 0.3, 1)
     else if (th.st === 'roof' && y.v < 1) play(deer, 'a', 'idle', 0.3, 1)
-    else play(deer, 'a', 'run', 0.15, clamp(sp / 9, 0.3, 1.7))
+    else play(deer, 'a', 'run', 0.15, clamp(0.6 + (sp - 8) * 0.17, 0.3, 2.1))
     if (S.caught && S.t - S.catchT > 0.7) { y.st = 'done'; play(deer, 'a', S.t - S.catchT > 1.6 ? 'dance' : 'yes', 0.3, 1) }
     const steerYaw = clamp((y.tx - y.x) * -0.12, -0.3, 0.3)
     deer.root.rotation.set(pitch, Math.PI + (S.caught ? 0 : steerYaw), roll)
     deer.mixer.update(rdt)
     const a = deer.acts.run
-    if (deer.cur.a === 'run' && !S.preview) { const ph = (a.time / a.getClip().duration) * 2 % 1; if (ph < stepPh) sfx('hoof', { vol: 0.4 + clamp((sp - 9) / 10, 0, 0.3), rate: 0.95 + Math.random() * 0.15 }); stepPh = ph }
+    if (deer.cur.a === 'run' && !S.preview) { const ph = (a.time / a.getClip().duration) * 2 % 1; if (ph < stepPh && y.boost > 1.8) puff(y.x, 0, -y.s + 0.3, 2); if (ph < stepPh) sfx('hoof', { vol: 0.4 + clamp((sp - 9) / 10, 0, 0.3), rate: 0.95 + Math.random() * 0.15 }); stepPh = ph }
     // 泥棒
     thief.root.position.set(th.x, th.y, -th.s)
     if (th.st === 'climb') play(thief, 'a', 'climb', 0.15, 1.1)
@@ -875,6 +877,16 @@ function render() {
     for (const b of S.bits) { if (b.taken || b.s < y.s - 3 || b.s > y.s + 60 || n >= BITS) continue; _e.set(0.85, b.r * 0.2, 0); _q.setFromEuler(_e); _p.set(b.x, 0.2, -b.s); _m4.compose(_p, _q, _one); bitIM.setMatrixAt(n, _m4); _p.z -= 0.025; _p.y -= 0.02; _m4.compose(_p, _q, _one); bitRim.setMatrixAt(n, _m4); n++ }
     bitIM.count = n; bitRim.count = n; bitIM.instanceMatrix.needsUpdate = true; bitRim.instanceMatrix.needsUpdate = true
     // ライバルの鹿
+    // 道の鹿の群れ: 近いと首を上げてこちらを見る。割れた群れは左右へよける
+    for (const it of S.course.items) if (it.deer) {
+      const d = it.s - y.s
+      it.deer.forEach((dd, k) => {
+        if (dd.bx == null) { dd.bx = dd.x; dd.byaw = dd.yaw; dd.bpose = dd.pose }
+        if (it.split) { const side = dd.bx >= it.x ? 1 : -1, t = Math.min(1, (it.splitT = (it.splitT || 0) + rdt / it.deer.length)); dd.x = dd.bx + side * 1.9 * Math.min(1, t * 3); dd.yaw = side > 0 ? Math.PI / 2 : -Math.PI / 2; dd.pose = t * 3 < 1 ? 'run' + (Math.floor(now / 70 + k) % 8) : 'idle' }
+        else if (d > 0 && d < 12) { dd.pose = 'idle'; dd.yaw = 0 }
+        else { dd.pose = dd.bpose; dd.yaw = dd.byaw }
+      })
+    }
     for (const r of S.rivals) if (r.d) { r.d.x = r.x; r.d.z = -r.s; r.d.yaw = Math.PI + (r.pushT > 0 ? r.vx * 0.08 : 0); r.d.roll = r.pushT > 0 ? Math.sign(r.vx) * 0.3 : 0; r.d.pose = r.eatT > 0 ? 'eat3' : 'run' + (Math.floor(r.ph) % 8) }
     // 取り返した後
     if (S.crumbs.length) {
@@ -936,6 +948,10 @@ function drawUI() {
   const inReach = canPounce() && !S.caught
   $('#bar').classList.toggle('reach', inReach)
   $('#breach').style.width = (TUNE.reach / BAR_M * 100) + '%'
+  y.flash = Math.max(0, (y.flash || 0) - 1 / 20)
+  const pips = $('#meter').children, lit = Math.round(y.boost / TUNE.maxB * pips.length + 0.3)
+  for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < lit)
+  $('#meter').classList.toggle('flash', y.flash > 0.3)
   $('#rme').style.left = (clamp(y.s / S_GOAL, 0, 1) * ($('#rope').clientWidth - 14)) + 'px'; $('#rth').style.left = (clamp(S.th.s / S_GOAL, 0, 1) * ($('#rope').clientWidth - 14)) + 'px'
   const pz = $('#pounce')
   if (inReach) { const p = project(camera, stage.cv, S.th.x, S.th.y + 1.1, -S.th.s); pz.hidden = false; pz.style.left = p.x + 'px'; pz.style.top = p.y + 'px' } else pz.hidden = true
@@ -1006,7 +1022,7 @@ function makeBot(mode, seed) {
       goal = best
     }
     // ライバルの鹿: 前をふさいだらタックル
-    if (cfg.tackle && y.cd <= 0) { const r = S.rivals.find(r => !r.out && r.pushT <= 0 && r.s > y.s && r.s < y.s + 2.2 && Math.abs(r.x - y.x) < 1.0); if (r && R() < cfg.tackle) pend.push({ s: -1e9, tau: 1e12, dir: 'tap', at }) }
+    if (cfg.tackle && y.cd <= 0) { const r = S.rivals.find(r => !r.out && r.pushT <= 0 && r.s > y.s && r.s < y.s + 2.2 && Math.abs(r.x - y.x) < 1.0); if (r && R() < cfg.tackle) pend.push({ s: -1e9, tau: 1e12, dir: 'tap', at }); const h = S.course.items.find(it => it.kind === 'herd' && !it.gone && !plan.has('h' + it.s) && it.s > y.s + 3 && it.s < y.s + 6.5 && Math.abs(it.x - goal) < it.w + 0.5); if (h && R() < cfg.tackle) { plan.add('h' + h.s); pend.push({ s: -1e9, tau: 1e12, dir: 'tap', at: S.t }) } }
     // 指の遅れは人ごとにほぼ一定（順番が入れ替わらない）
     lag += (rt() - lag) * 0.2; lastAt = Math.max(lastAt, S.t + lag); xq.push([lastAt, clamp(goal + gauss() * cfg.xe, -XMAX, XMAX)])
   }

@@ -9,7 +9,7 @@ await p.goto(url); await p.waitForFunction('window.__ndFReady', null, { timeout:
 await p.waitForTimeout(800); await p.screenshot({ path: `${out}/f_title_${W}.png` })
 const shot = async n => { await p.waitForTimeout(200); await p.screenshot({ path: `${out}/f_${n}_${W}.png` }) }
 const which = process.argv[6] || 'all'
-for (const [mode, seed, steps] of [['tackle', 3, [['p', 150, 'run'], ['p', 240, 'run2'], ['smash', 6, 'smash'], ['push', 8, 'push'], ['cue', 50, 'fork'], ['trick', 4, 'trick'], ['p', 400, 'mid']]], ['dodge', 2, [['oops', 8, 'oops']]]]) {
+for (const [mode, seed, steps] of [['tackle', 3, [['p', 150, 'run'], ['p', 240, 'run2'], ['smash', 6, 'smash'], ['split', 10, 'split'], ['cue', 50, 'fork'], ['trick', 4, 'trick'], ['p', 400, 'mid']]], ['dodge', 2, [['oops', 8, 'oops']]]]) {
   await p.click('#start').catch(() => p.evaluate(() => document.getElementById('retry').click()))
   await p.waitForTimeout(300)
   await p.evaluate(([m, s]) => { window.__ndF.dbg.pause(true); window.__ndF.start(s); window.__ndF.autoplay(m, s) }, [mode, seed])
