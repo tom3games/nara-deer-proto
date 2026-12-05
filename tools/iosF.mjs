@@ -20,14 +20,18 @@ await exec(`document.getElementById('start').click()`); await sleep(2500)
 out.fitPlay = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
 // 指ではらう（pointer を本物と同じ順で）
 const swipe = (dx, dy) => exec(`const p=document.getElementById('pad'); const ev=(n,x,y)=>p.dispatchEvent(new PointerEvent(n,{pointerId:9,pointerType:'touch',bubbles:true,cancelable:true,clientX:x,clientY:y})); ev('pointerdown',195,560); setTimeout(()=>ev('pointermove',195+${dx},560+${dy}),40); setTimeout(()=>ev('pointerup',195+${dx},560+${dy}),90)`)
+const x0 = await exec('return window.__ndF.world().x')
+await exec(`const p=document.getElementById('pad'); const ev=(n,x)=>p.dispatchEvent(new PointerEvent(n,{pointerId:8,pointerType:'touch',bubbles:true,cancelable:true,clientX:x,clientY:600})); ev('pointerdown',120); [1,2,3,4,5].forEach(k=>setTimeout(()=>ev('pointermove',120+k*22),k*60)); setTimeout(()=>ev('pointerup',230),400)`)
+await sleep(800); out.drag = [x0, await exec('return window.__ndF.world().x')]
 await swipe(0, -90); await sleep(150); out.up = await exec('return window.__ndF.world().st + " y=" + window.__ndF.world().y.toFixed(2)')
 await sleep(900); await swipe(0, 90); await sleep(150); out.down = await exec('return window.__ndF.world().st')
-await sleep(900); const l0 = await exec('return window.__ndF.world().lane'); await swipe(l0 < 1 ? 90 : -90, 0); await sleep(300); out.side = [l0, await exec('return window.__ndF.world().lane')]
+await sleep(1000); await exec(`const p=document.getElementById('pad'); const ev=n=>p.dispatchEvent(new PointerEvent(n,{pointerId:7,pointerType:'touch',bubbles:true,cancelable:true,clientX:200,clientY:560})); ev('pointerdown'); setTimeout(()=>ev('pointerup'),60)`)
+await sleep(200); out.tap = await exec('return window.__ndF.S.events.filter(e=>e[0]==="tackle"||e[0]==="tstop").length'); out.ev = await exec('return JSON.stringify(window.__ndF.S.events.slice(0,12))')
 await shot('play')
-await exec(`window.__ndF.autoplay('trick', 3)`); await sleep(20000)
-out.auto = await exec('const w=window.__ndF.world(); return JSON.stringify({t:w.t.toFixed(1), gap:w.gap.toFixed(1), tricks:w.tricks, caught:w.caught})')
+await exec(`window.__ndF.autoplay('tackle', 3)`); for (let i = 0; i < 100; i++) { await sleep(1000); if (await exec('return window.__ndF.S.over')) break }
+out.auto = await exec('return JSON.stringify(window.__ndFResult)')
 await shot('auto')
-await exec(`window.__ndF.endNow()`); await sleep(2500)
+await sleep(2500)
 out.result = await exec(`return !document.getElementById('result').hidden`)
 out.fitResult = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
 await shot('result')
