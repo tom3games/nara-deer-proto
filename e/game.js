@@ -266,12 +266,14 @@ function burst(x, y, z) {
 
 // ---- 鹿たち ----
 // 自分と、性格の違うライバル3頭。突かない・噛まない。肩で並んで押し合うだけ
-const ROUNDS = 8, YOU_RUN = 4.6, LOW = 0.13
+// 2026-12-05 本人「走るのも遅い・疾走感ほしい」→ 速さを全部 SPD 倍に（鹿・せんべい・ブレーキ）
+const SPD = 1.6
+const ROUNDS = 8, YOU_RUN = 4.6 * SPD, LOW = 0.13
 const KINDS = {
-  you: { vmax: YOU_RUN, acc: 9, mass: 1, r: 0.42, s: 1.35, tint: 1.04 },
-  boss: { vmax: 4.4, acc: 5, mass: 3.2, r: 0.55, s: 1.75, tint: 0.78, obey: true, timing: 0.25 },     // 角の大きいオス: 遅いが体が重い
-  kid: { vmax: 5.8, acc: 11, mass: 0.6, r: 0.34, s: 0.95, tint: 1.22, obey: true, timing: 0.15, burst: true },   // 子鹿: 速いがすぐ止まる
-  sly: { vmax: 4.8, acc: 7, mass: 1, r: 0.42, s: 1.3, tint: 0.95, obey: false, timing: 0.65, color: [0.86, 0.8, 0.74] },   // ずる賢い鹿: 信号を見ない・落ちる所を待つ
+  you: { vmax: YOU_RUN, acc: 9 * SPD, mass: 1, r: 0.42, s: 1.35, tint: 1.04 },
+  boss: { vmax: 4.4 * SPD, acc: 5 * SPD, mass: 3.2, r: 0.55, s: 1.75, tint: 0.78, obey: true, timing: 0.25 },     // 角の大きいオス: 遅いが体が重い
+  kid: { vmax: 5.8 * SPD, acc: 11 * SPD, mass: 0.6, r: 0.34, s: 0.95, tint: 1.22, obey: true, timing: 0.15, burst: true },   // 子鹿: 速いがすぐ止まる
+  sly: { vmax: 4.8 * SPD, acc: 7 * SPD, mass: 1, r: 0.42, s: 1.3, tint: 0.95, obey: false, timing: 0.65, color: [0.86, 0.8, 0.74] },   // ずる賢い鹿: 信号を見ない・落ちる所を待つ
 }
 function newDeer(id, x, z) {
   const k = KINDS[id]
@@ -281,7 +283,7 @@ function newDeer(id, x, z) {
 }
 
 // ---- 勝負（観光客が落とす1枚を取り合う） ----
-function vMax() { return 3.9 + 0.07 * S.round }
+function vMax() { return (3.9 + 0.07 * S.round) * SPD }
 function startRound() {
   // 毎回、次の横断歩道の手前で観光客が落とす。せんべいは信号を無視して道を渡り、向こう側の縁石で勢いを失う
   const you = S.you
@@ -289,11 +291,11 @@ function startRound() {
   const z = cr.zStop + 3.2, side = S.R() < 0.5 ? -1 : 1, x = side * 2.6
   // 信号の頃合い: せんべいが渡る頃に鹿の青が終わり、鹿たちが着く頃は赤（車の波がこれから来る）
   // 1本目は練習: 青のうちに渡れる
-  cr.off = S.round === 0 ? ((-S.t) % CYC + CYC) % CYC : ((GO - 2.6 + (S.R() - 0.4) * 2.0 - S.t) % CYC + CYC) % CYC
+  cr.off = S.round === 0 ? ((-S.t) % CYC + CYC) % CYC : ((GO - 3.6 + (S.R() - 0.4) * 2.0 - S.t) % CYC + CYC) % CYC
   for (const ln of cr.lanes) { for (const car of ln.cars) if (car.obj) scene.remove(car.obj); ln.cars.length = 0 }
   cr.wave = -1
   const t = tourist(chunkAt(z), x, z, 0); t.dropper = true; t.r = 0.36; t.waveT = 1.6; chunkAt(z).obs.push(t)
-  S.s = { x: x - side * 0.5, z: z + 0.2, y: 1.05, vy: 0.6, v: 3.6, vx: -side * 0.7, lean: -side * 0.12, roll: 0, hopT: 0.6, dead: false, t: 0, flat: false }
+  S.s = { x: x - side * 0.5, z: z + 0.2, y: 1.05, vy: 0.6, v: 3.6 * SPD, vx: -side * 0.7, lean: -side * 0.12, roll: 0, hopT: 0.6, dead: false, t: 0, flat: false }
   // 鹿たちは、落とした所の9mほど手前から（場面が変わる）
   const z0 = z + 9
   const spots = [[0, z0], [-2.2, z0 - 0.3], [1.8, z0 + 0.1], [3.0, z0 - 0.5]]
@@ -460,15 +462,15 @@ function deerStep(d, dt) {
   const z0 = d.z
   if (d.st === 'eat' || d.st === 'flip' || d.st === 'stall') {
     d.t -= dt; d.v *= Math.max(0, 1 - 10 * dt)
-    if (d.t <= 0 && !(d.st === 'flip' && S.round < d.downUntil)) { if (d.st === 'flip') d.bumpT = S.t + 1.5; d.st = 'run'; d.roll = 0 }
+    if (d.t <= 0 && !(d.st === 'flip' && S.round < d.downUntil)) { if (d.st === 'flip') d.bumpT = S.t + 1.5; d.st = 'run' }
   } else {
     let want = d.id === 'you' ? (S.hold ? YOU_RUN : 0) : d.want
     if (d.id === 'you') { const s = S.s; if (s && s.z > d.z + 0.3 && S.hold) want = 0 }   // 追い越したら止まって待つ
-    d.v += clamp(want - d.v, -(d.id === 'you' ? 26 : 14) * dt, d.acc * dt)
+    d.v += clamp(want - d.v, -(d.id === 'you' ? 26 : 14) * SPD * dt, d.acc * dt)
     // 横断歩道の手前で離したら、停止線でぴたりと止まる（車道に半分はみ出して止まらない）
-    if (d.id === 'you' && !S.hold) { const cr = nextCross(d.z); if (cr && d.z > cr.zNear - 0.3 && d.z - cr.zStop < 4) { d.v = Math.min(d.v, Math.sqrt(2 * 30 * Math.max(0, d.z - cr.zStop))); if (d.z < cr.zStop) d.z = Math.min(cr.zStop, d.z + 3 * dt) } }
+    if (d.id === 'you' && !S.hold) { const cr = nextCross(d.z); if (cr && d.z > cr.zNear - 0.3 && d.z - cr.zStop < 4) { d.v = Math.min(d.v, Math.sqrt(2 * 30 * SPD * Math.max(0, d.z - cr.zStop))); if (d.z < cr.zStop) d.z = Math.min(cr.zStop, d.z + 3 * dt) } }
     const aim = d.id === 'you' ? S.steerX : d.aim
-    const latSp = d.id === 'you' ? 4.2 : 3.2
+    const latSp = (d.id === 'you' ? 4.2 : 3.2) * 1.3
     d.x += clamp(aim - d.x, -latSp * dt, latSp * dt)
   }
   d.z -= d.v * dt; d.x = clamp(d.x, -3.4, 3.4); d.ph += Math.abs(d.v) * dt
@@ -514,7 +516,7 @@ function mouth(d) {
   // 落ちてきた所（低い時）に口が届けば取れる。浮いている時に当たると鼻で弾く
   if (s.y < LOW) { d.st = 'eat'; d.t = 0.9; endRound(d.id); return true }
   // 鼻で弾く
-  s.vy = Math.max(s.vy, 3.0); s.v = Math.min(vMax() + 3, s.v + 2.8); s.vx += (s.x >= d.x ? 1 : -1) * (2.2 + S.R() * 2.2); s.lean = (S.R() - 0.5) * 0.9
+  s.vy = Math.max(s.vy, 3.0); s.v = Math.min(vMax() + 3 * SPD, s.v + 2.8 * SPD); s.vx += (s.x >= d.x ? 1 : -1) * (2.2 + S.R() * 2.2); s.lean = (S.R() - 0.5) * 0.9
   d.cd = 0.8; d.st = 'stall'; d.t = 0.65
   S.events.push(['bump', +S.t.toFixed(2), d.id]); sfx('bonk', { vol: 0.35, rate: 1.4 })
   if (d.id === 'you' && !S.sim) msg(T('bump'), 600)
@@ -524,8 +526,8 @@ function startle(d, car, gap) {
   if (!car.honked) { car.honked = true; sfx('horn', { vol: d.id === 'you' ? 0.8 : 0.5 }); S.events.push(['honk', +S.t.toFixed(2), d.id]) }
   if (d.st === 'flip' || d.st === 'eat') return
   if (gap < 6) {
-    // 目を回して、この勝負と次の勝負は起き上がれない
-    d.st = 'flip'; d.t = 5.0; d.roll = 0; d.downUntil = S.round + 2; S.events.push(['flip', +S.t.toFixed(2), d.id])
+    // ひっくり返って少し固まり、起き上がる（2026-12-05 本人「ひっくり返ったまま」→ 次の勝負まで寝たままをやめた）
+    d.st = 'flip'; d.t = 2.2; d.roll = 0; d.downUntil = 0; S.events.push(['flip', +S.t.toFixed(2), d.id])
     if (!S.sim && d.id === 'you') { msg(T('honk'), 900, T('flip')); if (!S.snapKeep) { S.snapAt = S.t + 0.4; S.snapCap = T('flip') } }
   } else if (d.st !== 'stall') { d.st = 'stall'; d.t = 0.9 }
 }
@@ -580,7 +582,7 @@ function senbeiStep(s, dt) {
   if (s.flat) { s.y = 0 } else {
     const ground = s.y <= 0.001 && s.vy <= 0
     if (ground) {
-      s.v += c.acc * dt; s.v = s.slow ? clamp(s.v, 0.5, 1.0) : clamp(s.v, 1.4, vMax())
+      s.v += c.acc * SPD * dt; s.v = s.slow ? clamp(s.v, 0.5, 1.0) : clamp(s.v, 1.4 * SPD, vMax())
       s.lean += (S.R() - 0.5) * 2.4 * dt; s.lean *= 1 - 0.35 * dt; s.lean = clamp(s.lean, -0.45, 0.45)
       s.vx += s.lean * s.v * 0.5 * dt
       // 転がりながら跳ねる（落ちてきた所が取りどき）
@@ -616,15 +618,19 @@ function render() {
   if (S) {
     const you = S.you
     S.camx += (you.x * 0.55 - S.camx) * 0.08
-    camera.position.set(S.camx, H(you.z) + 4.4, you.z + 6.6); camera.lookAt(S.camx * 0.8, H(you.z - 8) + 0.3, you.z - 8)
+    const k = clamp(Math.abs(you.v) / YOU_RUN, 0, 1); S.camk = (S.camk || 0) + (k - (S.camk || 0)) * 0.06
+    const fov = 60 + 16 * S.camk; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix() }
+    const bob = Math.sin(you.ph * 2.2) * 0.07 * S.camk
+    camera.position.set(S.camx, H(you.z) + 4.4 - 0.9 * S.camk + bob, you.z + 6.6 - 1.4 * S.camk); camera.lookAt(S.camx * 0.8, H(you.z - 8) + 0.3, you.z - 8)
     for (const d of S.all) {
       const me = d.me; if (!me) continue
-      if (d.st === 'flip') { d.roll = Math.min(Math.PI, d.roll + 0.35); me.roll = d.roll } else me.roll = 0
-      me.x = d.x; me.z = d.z; me.y = H(d.z) + (d.st === 'flip' ? baked.height * d.s * Math.min(1, d.roll / Math.PI) * 0.92 : 0)
+      if (d.st === 'flip') d.roll = d.t < 0.45 ? Math.max(0, d.roll - 0.3) : Math.min(Math.PI, d.roll + 0.35); else d.roll = Math.max(0, d.roll - 0.3)
+      me.roll = d.roll
+      me.x = d.x; me.z = d.z; me.y = H(d.z) + baked.height * d.s * Math.min(1, d.roll / Math.PI) * 0.92
       const aim = d.id === 'you' ? S.steerX : d.aim
       me.yaw = Math.PI + clamp((aim - d.x) * -0.15, -0.4, 0.4) + (d.v < -0.2 ? Math.PI : 0)
       const sp = Math.abs(d.v)
-      me.pose = d.st === 'eat' ? 'eat' + (3 + Math.floor(S.t * 8) % 2) : d.st === 'flip' ? 'idle2' : sp > 3.2 ? 'run' + (Math.floor(d.ph * 1.5) % 8) : sp > 0.3 ? 'walk' + (Math.floor(d.ph * 3) % 8) : 'idle'
+      me.pose = d.st === 'eat' ? 'eat' + (3 + Math.floor(S.t * 8) % 2) : d.st === 'flip' ? 'idle2' : sp > 3.2 ? 'run' + (Math.floor(d.ph * 1.5 / SPD) % 8) : sp > 0.3 ? 'walk' + (Math.floor(d.ph * 3) % 8) : 'idle'
     }
     for (const x of herd.deer) if (x.fixY) x.y = H(x.z)
     meRing.position.set(you.x, H(you.z) + 0.03, you.z); meRing.visible = !S.over
