@@ -114,25 +114,35 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
       const n1 = await p.evaluate('window.__ndE.S.events.filter(e => e[0] === "tackle").length')
       ex(n1 > n0, 'tackle button did not tackle')
     } else if (g === 'f') {
-      // 指1本: タップでタックル・なぞって右へ・上にはらって跳ぶ・下にはらってすべる（本物のタッチ）。毎回、走っている時に入れる
-      const ready = () => p.waitForFunction('window.__ndF.world().st === "run" && window.__ndF.S.you.cd <= 0', null, { timeout: 5000 })
-      await p.waitForTimeout(900); await ready()
-      await touchHold(p, 200, 560, 60)
-      const tk = await p.evaluate('window.__ndF.S.events.filter(e => e[0] === "tackle" || e[0] === "tstop").length')
-      ex(tk >= 1, 'tap did not tackle')
-      await p.waitForTimeout(500); await ready()
+      // 左下のスティックで走る・跳ぶボタン・木箱の段で乗り越え/登り・タックルボタン・右をなぞってカメラ（本物のタッチ）
+      await p.waitForTimeout(600)
       const w0 = await p.evaluate('window.__ndF.world()')
-      await touchDrag(p, 120, 620, 110, 0, 250)
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 90, y: 700, id: 1 }] }); await p.waitForTimeout(60)
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y: 630, id: 1 }] }); await p.waitForTimeout(900)
       const w1 = await p.evaluate('window.__ndF.world()')
-      ex(w1.tx > w0.tx + 1.2 && w1.x > w0.x + 0.6, 'drag right did not move: ' + JSON.stringify([w0.x, w1.x, w1.tx]))
-      await ready()
-      await touchDrag(p, 195, 600, 0, -90, 100)
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      ex(Math.hypot(w1.x - w0.x, w1.z - w0.z) > 3, 'stick did not run: ' + JSON.stringify([w0.x, w0.z, w1.x, w1.z]))
+      await p.waitForTimeout(300)
+      const bj = await p.evaluate(() => { const r = document.getElementById('bjump').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+      await touchHold(p, bj.x, bj.y, 60); await p.waitForTimeout(120)
       const w2 = await p.evaluate('window.__ndF.world()')
-      ex(w2.st === 'jump' || w2.st === 'vault' || w2.st === 'wall' || w2.y > 0.05, 'flick up did not jump: ' + JSON.stringify(w2))
-      await p.waitForTimeout(700); await ready()
-      await touchDrag(p, 195, 500, 0, 90, 100)
+      ex(!w2.ground || w2.vy > 0.5, 'jump button did not jump: ' + JSON.stringify(w2))
+      await p.waitForTimeout(900)
+      // 木箱の段の前に置いて、スティックを前へ倒したまま
+      await p.evaluate(() => { const S = window.__ndF.S; S.th.x = -21.5; S.th.z = -21.5; window.__ndF.place(22.8, 0, 13.5, -Math.PI / 2) })
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 90, y: 700, id: 2 }] }); await p.waitForTimeout(60)
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y: 620, id: 2 }] }); await p.waitForTimeout(2200)
+      await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       const w3 = await p.evaluate('window.__ndF.world()')
-      ex(w3.st === 'slide', 'flick down did not slide: ' + JSON.stringify(w3))
+      ex(w3.tricks.vault + w3.tricks.climb >= 2 && w3.y > 1.9, 'did not vault/climb the crates: ' + JSON.stringify(w3))
+      const bt = await p.evaluate(() => { const r = document.getElementById('btack').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+      await p.waitForTimeout(900); await touchHold(p, bt.x, bt.y, 60)
+      const tk = await p.evaluate('window.__ndF.S.events.filter(e => e[0] === "dash" || e[0] === "catch").length')
+      ex(tk >= 1, 'tackle button did nothing')
+      const c0 = await p.evaluate('window.__ndF.world().camYaw')
+      await touchDrag(p, 300, 420, -90, 0, 200)
+      const c1 = await p.evaluate('window.__ndF.world().camYaw')
+      ex(Math.abs(c1 - c0) > 0.3, 'camera drag did not turn: ' + c0 + ' -> ' + c1)
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)
@@ -163,9 +173,9 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
       await p.context().close(); return r
     }
     if (g === 'f') {
-      // 何もしない・よけるだけ（拾わない）・拾いながらよける、を種を変えて回す
-      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'dodge', 'pick']) { let sc = 0, c = 0; for (let s = 1; s <= 8; s++) { const x = window.__ndF.sim(m, s * 37); sc += x.score; c += x.caught ? 1 : 0 } o[m] = { score: Math.round(sc / 8), caught: c } } return o })
-      ex(r.idle.score < r.dodge.score && r.dodge.score < r.pick.score && r.idle.caught === 0, 'idle < dodge < pick expected ' + JSON.stringify(r))
+      // 何もしない・路地だけ・近道（屋根）も使う、を種を変えて回す
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'alley', 'short']) { let sc = 0, c = 0; for (let s = 1; s <= 8; s++) { const x = window.__ndF.sim(m, s * 37); sc += x.score; c += x.caught ? 1 : 0 } o[m] = { score: Math.round(sc / 8), caught: c } } return o })
+      ex(r.idle.score < r.alley.score && r.idle.score < r.short.score && r.idle.caught === 0, 'idle lowest expected ' + JSON.stringify(r))
       await p.context().close(); return r
     }
     if (g === 'c') {
