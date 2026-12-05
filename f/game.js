@@ -112,6 +112,7 @@ function karakusa(face) {
 const namakoTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#2b2b30'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2efe6'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w / 2, 0); g.lineTo(w, h / 2); g.lineTo(w / 2, h); g.closePath(); g.stroke() })
 const kuraTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { g.fillStyle = 'rgba(120,110,90,.06)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3) } })
 const M = {
+  rim: lam(0xeadfc4),
   namako: new THREE.MeshLambertMaterial({ map: namakoTex }), kura: new THREE.MeshLambertMaterial({ map: kuraTex }),
   skin: lam(0xd9a77a), edge: lam(0xa87a36), crate: lam(0xb08a58),
   wood: lam(0x4a3220), woodL: lam(0x7a5434), dark: lam(0x2a2420), white: lam(0xf2efe6), red: lam(0xc8321e), shu: lam(0xc8442a), indigo: lam(0x2b3a5c),
@@ -297,7 +298,7 @@ const sfx = (n, o) => { if (S && !S.sim) Snd.play(n, o) }
 // ---- 地図（奈良町の1ブロック。当たり判定は軸に沿った箱） ----
 // 真ん中に十字の路地で4つに分かれた町家の島、そのまわりを環の通り、外側にも町家。屋根の上も道
 let S = null
-const TUNE = { walk: 3.2, run: 9.4, acc: 30, airAcc: 9, g: 26, jumpV: 9.4, thV: 9.2, panic: 0.6, bit: 0.25, maxB: 1.5, tau: 1.8, trickB: 1.0, reach: 4.2, dash: 5, time: 150, dropT: 0.35, crowd: 0.88, detour: 0.45, climbT: 0.36, turnV: 3, early: 6, earlyT: 82, late: 0.8 }
+const TUNE = { walk: 3.2, run: 9.4, acc: 30, airAcc: 9, g: 26, jumpV: 9.4, thV: 11.0, panic: 0.6, bit: 0.15, maxB: 1.0, tau: 1.8, trickB: 1.0, reach: 4.2, dash: 3, time: 150, dropT: 0.6, crowd: 0.88, detour: 0.45, climbT: 0.36, turnV: 2, early: 6, earlyT: 82, late: 0.8, dropRoof: 1.0, roofV: 1.0, teleD: 30, forkEvery: 10 }
 const R0 = 0.35, HH = 1.75, STEP = 0.45, TUNE_CROWD = 48
 TUNE.gates8 = 1
 const B = []   // {x0,x1,y0,y1,z0,z1,k}
@@ -473,13 +474,16 @@ function buildMap() {
   }
   // 物干し竿と手ぬぐい（十字路地の上）
   for (const [x, z, alongX] of [[0, 5.5, true], [-5.5, 0, false]]) { add(new THREE.CylinderGeometry(0.035, 0.035, 3.6, 5).rotateZ(alongX ? Math.PI / 2 : 0).rotateX(alongX ? 0 : Math.PI / 2), M.bamboo, x, 3.3, z); for (let k = -1; k <= 1; k++) add(new THREE.PlaneGeometry(0.45, 0.5).rotateY(alongX ? 0 : Math.PI / 2), k ? M.towel : M.towel2, x + (alongX ? k * 0.9 : 0), 3.0, z + (alongX ? 0 : k * 0.9)) }
+  // 走れる屋根: 縁に明るい線（ここで落ちる）、跳び移る所に赤い提灯（ここから跳ぶ）
+  for (const r of roofs) { const b = r.b, w = b.x1 - b.x0, d = b.z1 - b.z0, y0 = b.y1 + 0.06; for (const [x, z, ww, dd] of [[(b.x0 + b.x1) / 2, b.z0 + 0.06, w, 0.12], [(b.x0 + b.x1) / 2, b.z1 - 0.06, w, 0.12], [b.x0 + 0.06, (b.z0 + b.z1) / 2, 0.12, d], [b.x1 - 0.06, (b.z0 + b.z1) / 2, 0.12, d]]) add(new THREE.BoxGeometry(ww, 0.06, dd), M.rim, x, y0, z) }
+  for (const e of E) { if (!['jump', 'wallrun', 'bar'].includes(e.type)) continue; const a = N[e.a], b2 = N[e.b], r = roofs.find(o => Math.abs(o.cx - a.x) < 0.01 && Math.abs(o.cz - a.z) < 0.01); if (!r) continue; const px = clamp((a.x + b2.x) / 2, r.b.x0 + 0.4, r.b.x1 - 0.4), pz = clamp((a.z + b2.z) / 2, r.b.z0 + 0.4, r.b.z1 - 0.4); add(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 5), M.dark, px, a.y + 0.6, pz); add(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 10), M.red, px, a.y + 1.3, pz); add(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 10), M.dark, px, a.y + 1.53, pz) }
   // 壁蹴りの路地の目印: 左右の壁に交互に赤い布
   for (const b of B) if (b.k === 'chim') { const inner = b.x0 + 0.22 < -13.5 ? b.x1 : b.x0, side = inner === b.x1 ? 1 : -1; for (const hy of side > 0 ? [1.4, 3.6] : [2.5, 4.7]) add(new THREE.PlaneGeometry(0.9, 0.5).rotateY(side * Math.PI / 2), M.red, inner + side * 0.02, hy, (b.z0 + b.z1) / 2) }
   // ぶら下がれる物干し竿（太く・赤い布を巻く）
   for (const b of BARS) { add(new THREE.CylinderGeometry(0.06, 0.06, b.x1 - b.x0 + 0.6, 8).rotateZ(Math.PI / 2), M.bamboo, (b.x0 + b.x1) / 2, b.y, b.z); for (const x of [b.x0 - 0.3, b.x1 + 0.3]) add(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 6), M.woodL, x, b.y - 0.4, b.z); for (let k = -1; k <= 1; k++) add(new THREE.PlaneGeometry(0.4, 0.5), M.red, (b.x0 + b.x1) / 2 + k * 0.9, b.y - 0.3, b.z) }
   // 外の町家の向こうの杉
   for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, r = 38 + R() * 8, s = 1.2 + R() * 0.8; const t = add(new THREE.ConeGeometry(2.0, 7, 7), M.sugi, Math.cos(a) * r, 4.5 * s, Math.sin(a) * r); t.scale.setScalar(s) }
-  scene.add(mergeByMaterial(g))
+  const mg = mergeByMaterial(g); mg.traverse(o => { if (o.isMesh) o.receiveShadow = true }); scene.add(mg)
   // 観光客（よける。当たらない）と、通りで休む鹿の群れ
   for (const p of props) {
     if (p.kind === 'tourist') { const P = PEOPLE[(Math.abs(p.x * 3 + p.z) | 0) % 2], o = skClone(P.g.scene); o.scale.setScalar(P.sc); o.position.set(p.x, 0, p.z); o.rotation.y = Math.atan2(-p.x, -p.z); o.traverse(m => { if (m.isMesh) m.frustumCulled = true }); scene.add(o); p.obj = o; p.mixer = new THREE.AnimationMixer(o); const a = p.mixer.clipAction(P.clips.Idle || Object.values(P.clips)[0]); a.play(); a.time = Math.abs(p.x) % 2 }
@@ -496,7 +500,7 @@ const pagoda = (() => {
 scene.fog.near = 60; scene.fog.far = 160
 
 // ---- 当たり判定（カプセルを円柱とみなして、箱と） ----
-const tops = (x, z, r, maxY) => { let t = 0; for (const b of B) { if (b.y1 > maxY) continue; const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1); if ((x - cx) ** 2 + (z - cz) ** 2 < r * r && b.y1 > t) t = b.y1 } return t }
+const tops = (x, z, r, maxY) => { let t = 0; for (const b of B) { if (b.y1 > maxY || b.k === 'tourist' || b.k === 'herd') continue; const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1); if ((x - cx) ** 2 + (z - cz) ** 2 < r * r && b.y1 > t) t = b.y1 } return t }
 // 点 (x,z) を含む箱のうち、y の高さで当たる物のいちばん上
 function topAt(x, z, y) { let t = -1, hit = null; for (const b of B) { if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > y + 0.05 && b.y0 < y + HH && b.y1 > t) { t = b.y1; hit = b } } return { t, b: hit } }
 function rayBox(o, d, maxT) { let best = maxT; for (const b of B) { if (b.k === 'edge') continue; let t0 = 0, t1 = best, ok = true; for (const [oa, da, lo, hi] of [[o.x, d.x, b.x0, b.x1], [o.y, d.y, b.y0, b.y1], [o.z, d.z, b.z0, b.z1]]) { if (Math.abs(da) < 1e-6) { if (oa < lo || oa > hi) { ok = false; break } continue } let a = (lo - oa) / da, c = (hi - oa) / da; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) { ok = false; break } } if (ok && t0 < best) best = t0 } return best }
@@ -598,7 +602,7 @@ function integrate(dt, g) {
   // 横: 体の高さにかかる箱から押し出す
   let hitN = null
   for (let it = 0; it < 2; it++) for (const b of B) {
-    if (b.y1 <= y.y + STEP || b.y0 >= y.y + HH) continue
+    if (b.y1 <= y.y + STEP || b.y0 >= y.y + HH || b.k === 'tourist' || b.k === 'herd') continue
     const cx = clamp(y.x, b.x0, b.x1), cz = clamp(y.z, b.z0, b.z1), dx = y.x - cx, dz = y.z - cz, d2 = dx * dx + dz * dz
     if (d2 >= R0 * R0) continue
     let nx, nz, pen
@@ -607,9 +611,10 @@ function integrate(dt, g) {
     y.x += nx * pen; y.z += nz * pen
     const vn = y.vx * nx + y.vz * nz; if (vn < 0) { y.vx -= vn * nx; y.vz -= vn * nz }
     hitN = { x: nx, z: nz, b, vn }
-    if ((b.k === 'tourist' || b.k === 'herd') && vn < -1) { y.bump = 0.45; if (!S.sim && !y.bumpSnd) { y.bumpSnd = 1; sfx('bonk', { vol: 0.25, rate: 1.4 }) } }
   }
   void ox; void oz
+  // 人と鹿の群れ: ぶつからずに、横へよけて少し遅くなる（人は近づくと一歩よける）
+  for (const p of props) { if (p.kind !== 'tourist' && p.kind !== 'herd') continue; if (y.y > 1.2) continue; const dx = y.x - (p.x + (p.ox || 0)), dz = y.z - (p.z + (p.oz || 0)), d = Math.hypot(dx, dz), r = p.kind === 'herd' ? 1.3 : 0.75; if (d < r && d > 1e-4) { const k = (r - d) * 0.5; y.x += dx / d * k; y.z += dz / d * k; y.bump = 0.3; if (p.kind === 'tourist') { p.ox = clamp((p.ox || 0) - dx / d * dt * 3, -0.9, 0.9); p.oz = clamp((p.oz || 0) - dz / d * dt * 3, -0.9, 0.9) } } }
   // 縦
   const wasG = y.ground, vyBefore = y.vy
   y.y += y.vy * dt
@@ -642,39 +647,45 @@ function land(vy) {
   if (!S.sim && vy < -6) puff(y.x, y.y, y.z, 4)
 }
 
-// ---- 泥棒（道筋の点をたどって逃げる。鹿から離れる方を選ぶ） ----
-function newThief() { const n0 = ring[6]; return { x: N[n0].x, y: 0, z: N[n0].z, node: n0, e: null, f: 0, v: 0, st: 'run', yaw: 0, turn: 0, look: 0, dropT: 0, air: 0, climb: 0, roofT: 0, cnt: 0 } }
-// 逃げ方: 基本は環の通りを同じ向きに回る（読める）。ときどき十字路地か屋根を抜ける近道。前に鹿が回り込んだら引き返す
+// ---- 泥棒 ----
+// 環の通りを回り、20〜30秒ごとに「屋根へ行くか、通りを行くか」の分かれ目に来る。
+// 曲がる1〜2秒前に予兆（振り向く・体の向き・かけらの落ち方・屋根なら木箱へ寄る）。
+// 先回りされた時だけ、分かれ目（交差点）か門の前で引き返す（その時は止まって振り返るので大きく縮まる）
+const forks = stacks.map(st => { const g = N.find(n => n.tag === 'stack' && Math.abs(n.x - st.x) < 0.01 && Math.abs(n.z - st.z) < 0.01); const rk = g.e.find(e => N[e.b].tag === 'ring'); return { st, g: g.id, ring: rk.b } })
+function newThief() { const n0 = ring[6]; return { x: N[n0].x, y: 0, z: N[n0].z, node: n0, e: null, f: 0, v: 0, st: 'run', yaw: 0, turn: 0, look: 0, dropT: 0, air: 0, climb: 0, roofT: 0, cnt: 0, dir: 1, nextFork: 14, fork: null, intent: null, turnT: -9, landT: -9, cuts: 0 } }
+function ringRoute(from, dir, n) { const es = []; let k = ring.indexOf(from); for (let j = 0; j < n; j++) { const nk = (k + dir + 16) % 16, e = N[ring[k]].e.find(x => x.b === ring[nk]); if (e) es.push(e); k = nk } return es }
 function thiefPlan() {
-  const th = S.th, y = S.you, R = S.R
-  th.dir = th.dir || 1
+  const th = S.th, R = S.R
   const at = th.node, ri = ring.indexOf(at)
   let route = null
-  if (ri >= 0 && th.cnt > 0 && S.t > 55 && R() < TUNE.detour) {
-    // 近道: 十字路地を抜けて向かいへ、または木箱から屋根へ上がって越える
-    const opts = []
-    for (const n of N) if (n.tag === 'drop') { const p = path(at, n.id); if (p && p.edges.some(e => e.type === 'climb' || e.type === 'kick') && p.d < 60 && p.d > 20) opts.push(p) }
-    const safe = opts.filter(p => !p.edges.some(e => Math.hypot(N[e.b].x - y.x, N[e.b].z - y.z) < 12))
-    if (safe.length) route = safe[Math.floor(R() * safe.length)].edges
+  if (ri < 0) {
+    // 屋根の上・木箱の前など: 決めておいた降り口へ、無ければ通りへ
+    const p = path(at, th.exit != null ? th.exit : nearestNode(th.x, 0, th.z, n => n.tag === 'ring')); route = p ? p.edges : [N[at].e[0]]
+    th.exit = null
+  } else if (S.t >= th.nextFork && !th.fork) {
+    // 次の分かれ目（木箱の段の前）を、進む向きの先3つまでで探す
+    let k = ri; for (let j = 1; j <= 4 && !route; j++) { k = (k + th.dir + 16) % 16; const fk = forks.find(f => f.ring === ring[k]); if (fk) { th.fork = fk; th.intent = R() < 0.5 ? 'roof' : 'ring'; th.nextFork = S.t + TUNE.forkEvery * (0.8 + R() * 0.5); route = ringRoute(at, th.dir, j); S.events.push(['fork', +S.t.toFixed(2), th.intent]) } }
   }
-  // 環の通りを回る向きも、鹿のいない方へ
-  if (!route && ri >= 0 && !(th.turnCD > 0)) { const nx = ring[(ri + th.dir + 16) % 16]; if (Math.hypot(N[nx].x - y.x, N[nx].z - y.z) < Math.hypot(th.x - y.x, th.z - y.z) && Math.hypot(th.x - y.x, th.z - y.z) < 16) th.dir = -th.dir }
-  // 屋根の上にいる時は、鹿から遠い降り口へ
-  if (!route && ri < 0 && N[at].tag === 'roof') { let bd = -1e9; for (const n of N) if (n.tag === 'drop') { const p = path(at, n.id); if (!p) continue; const sc = Math.hypot(n.x - y.x, n.z - y.z) - p.d * 0.3; if (sc > bd) { bd = sc; route = p.edges } } }
-  if (!route) {
-    const start = ri >= 0 ? ri : ring.indexOf(nearestNode(th.x, 0, th.z, n => n.tag === 'ring'))
-    const s0 = ri >= 0 ? at : ring[start], es = []
-    if (ri < 0) { const p = path(at, s0); if (p) es.push(...p.edges) }
-    let k = start; for (let j = 0; j < 4; j++) { const nk = (k + th.dir + 16) % 16, e = N[ring[k]].e.find(x => x.b === ring[nk]); if (e) es.push(e); k = nk }
-    route = es
+  if (!route && th.fork && at === th.fork.ring) {
+    const fk = th.fork
+    if (th.intent === 'roof') {
+      // 屋根を越えて、島の反対側の降り口へ
+      let best = null, bd = -1; for (const n of N) if (n.tag === 'drop') { const d = Math.hypot(n.x - N[at].x, n.z - N[at].z); if (d > bd) { const p = path(fk.g, n.id); if (p && p.edges.some(e => e.type === 'climb' || e.type === 'kick')) { bd = d; best = n.id } } }
+      const p0 = N[at].e.find(e => e.b === fk.g), p1 = path(fk.g, best)
+      route = [p0, ...p1.edges]; th.exit = null
+    } else route = ringRoute(at, th.dir, 4)
+    th.fork = null
   }
+  if (!route) route = ringRoute(ri >= 0 ? at : nearestNode(th.x, 0, th.z, n => n.tag === 'ring'), th.dir, 4)
   th.route = route; th.cnt++
-  S.events.push(['plan', +S.t.toFixed(2), route.length, route.some(e => e.type === 'climb') ? 'roof' : route.some(e => N[e.b].tag === 'cross') ? 'cross' : 'ring'])
+  S.events.push(['plan', +S.t.toFixed(2), route.length, route.some(e => e.type === 'climb' || e.type === 'kick') ? 'roof' : 'ring'])
 }
-function thiefPick() {
+function thiefPick() { const th = S.th; if (!th.route || !th.route.length) thiefPlan(); return th.route.shift() }
+// 引き返す: 止まって振り返り、反対へ（先回りした鹿のごほうび）
+function thiefTurn(why) {
   const th = S.th
-  if (!th.route || !th.route.length) thiefPlan()
-  return th.route.shift()
+  th.dir = -th.dir; th.fork = null; th.route = null; th.v = TUNE.turnV; th.turnT = S.t; th.cuts++
+  S.events.push(['cut', +S.t.toFixed(2), why]); if (!S.sim) { sfx('bonk', { vol: 0.25, rate: 0.7 }) }
 }
 function stepThief(dt) {
   const th = S.th, y = S.you
@@ -683,17 +694,22 @@ function stepThief(dt) {
   if (S.caught) { th.v *= Math.exp(-dt * 3); return }
   const dist = Math.hypot(th.x - y.x, th.z - y.z, th.y - y.y)
   const onRoof = th.y > 1.5
-  const tgt = TUNE.thV * (onRoof ? 1 : TUNE.crowd) + (dist < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - S.t / TUNE.earlyT) : 0) + TUNE.late * S.t / TUNE.time
-  th.v += (tgt - th.v) * Math.min(1, dt * 3)
+  const tgt = TUNE.thV * (onRoof ? TUNE.roofV : TUNE.crowd) + (dist < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - S.t / TUNE.earlyT) : 0) + TUNE.late * S.t / TUNE.time
+  th.v += (tgt - th.v) * Math.min(1, dt * (S.t - th.turnT < 0.8 ? 0.6 : 3))
   if (!th.e) {
-    // 前に鹿が回り込んでいたら引き返す
-    if (th.route && th.route.length) { const nb = N[th.route[0].b], hx = nb.x - th.x, hz = nb.z - th.z, hl = Math.hypot(hx, hz) || 1, px = y.x - th.x, pz = y.z - th.z, pl = Math.hypot(px, pz); if (pl < 10 && (hx * px + hz * pz) / (hl * (pl || 1)) > 0.5 && Math.abs(y.y - th.y) < 2) { th.dir = -(th.dir || 1); th.route = null; S.events.push(['turn', +S.t.toFixed(2)]) } }
+    // 交差点で: 行く先に鹿が先回りしていたら引き返す（屋根の上なら別の降り口へ）
+    if (th.route && th.route.length) {
+      const nb = N[th.route[0].b], me = Math.hypot(nb.x - y.x, nb.z - y.z), his = Math.hypot(nb.x - th.x, nb.z - th.z)
+      const ahead = ((nb.x - th.x) * (y.x - th.x) + (nb.z - th.z) * (y.z - th.z)) / ((his || 1) * (Math.hypot(y.x - th.x, y.z - th.z) || 1))
+      if (me < 8 && me < his - 1 && ahead > 0.5 && Math.abs(nb.y - y.y) < 3) {
+        if (ring.includes(th.node)) thiefTurn('cross')
+        else if (th.route.some(e => e.type === 'drop')) { th.exit = N.filter(n => n.tag === 'drop').sort((a, b) => Math.hypot(b.x - y.x, b.z - y.z) - Math.hypot(a.x - y.x, a.z - y.z))[0].id; th.route = null; th.turnT = S.t; th.cuts++; th.v = TUNE.turnV; S.events.push(['cut', +S.t.toFixed(2), 'roof']) }
+      }
+    }
     th.e = thiefPick(); th.f = 0
-    if (th.e && th.e.type === 'drop' && Math.hypot(N[th.e.b].x - y.x, N[th.e.b].z - y.z) < 10 && !th.redo) { th.route = null; th.redo = 1; th.e = thiefPick(); } else th.redo = 0
   }
-  // 道の途中でも、前から鹿が来たら引き返す（走る道だけ）
-  if (th.e.type === 'run' && !th.turnCD) { const nb = N[th.e.b], hx = nb.x - th.x, hz = nb.z - th.z, hl = Math.hypot(hx, hz) || 1, px = y.x - th.x, pz = y.z - th.z, pl = Math.hypot(px, pz) || 1; if (pl < (S.t < TUNE.earlyT ? 16 : 10) && (hx * px + hz * pz) / (hl * pl) > 0.55 && Math.abs(y.y - th.y) < 3.2) { const back = N[th.e.b].e.find(x => x.b === th.e.a); if (back) { th.e = back; th.f = 1 - th.f; th.dir = -(th.dir || 1); th.route = null; th.turnCD = 1.2; th.v = S.t < TUNE.earlyT ? Math.max(th.v * 0.8, 8) : TUNE.turnV; S.events.push(['turn', +S.t.toFixed(2)]) } } }
-  th.turnCD = Math.max(0, (th.turnCD || 0) - dt)
+  // 門の前に鹿が立ちふさがっていたら引き返す
+  if (th.e.gate && S.t - th.turnT > 1.5) { const g = th.e.gate, gx = (g.x0 + g.x1) / 2, gz = (g.z0 + g.z1) / 2; if (Math.hypot(gx - y.x, gz - y.z) < 3.5 && Math.hypot(gx - th.x, gz - th.z) > 1.8 && (gx - th.x) * (N[th.e.b].x - N[th.e.a].x) + (gz - th.z) * (N[th.e.b].z - N[th.e.a].z) > 0) { const back = N[th.e.b].e.find(x => x.b === th.e.a); if (back) { th.e = back; th.f = 1 - th.f; thiefTurn('gate') } } }
   const e = th.e, a = N[e.a], b = N[e.b], len = Math.max(0.5, Math.hypot(b.x - a.x, b.z - a.z) + (e.type === 'climb' ? 2 : 0))
   th.f += th.v * (e.type === 'climb' || e.type === 'kick' ? 1.4 : 1) * dt / len
   const f = Math.min(1, th.f)
@@ -702,14 +718,21 @@ function stepThief(dt) {
   else if (e.type === 'drop') th.y = f < 0.35 ? a.y + Math.sin(f / 0.35 * Math.PI / 2) * 0.6 : Math.max(b.y, a.y + 0.6 - (f - 0.35) / 0.65 * (a.y + 0.6 - b.y) * ((f - 0.35) / 0.65))
   else if (e.type === 'climb' || e.type === 'kick') th.y = a.y + (b.y - a.y) * Math.min(1, Math.max(0, (f - 0.25) / 0.5))
   else th.y = a.y + (b.y - a.y) * f
+  th.air = e.type === 'jump' || e.type === 'wallrun' || e.type === 'bar' || (e.type === 'drop' && f > 0.2 && f < 0.95) ? 1 : (e.type === 'climb' || e.type === 'kick') && f > 0.25 && f < 0.75 ? 2 : 0
   if (e.gate) { const gx = (e.gate.x0 + e.gate.x1) / 2, gz = (e.gate.z0 + e.gate.z1) / 2, dg = Math.hypot(th.x - gx, th.z - gz); if (dg < 1.6) { th.y = Math.max(th.y, 2.6 * Math.cos(dg / 1.6 * Math.PI / 2)); th.air = 1 } }
-  th.air = e.type === 'jump' || e.type === 'wallrun' || e.type === 'bar' || (e.type === 'drop' && f > 0.2 && f < 0.95) ? 1 : e.type === 'climb' && f > 0.25 && f < 0.75 ? 2 : 0
-  // 次の分かれ目の手前で、行く側へ体と足を向ける（読みどころ）
   th.yaw = Math.atan2(b.x - a.x, b.z - a.z)
-  if (f >= 1) { th.back = N[e.b].e.find(x => x.b === e.a); th.node = e.b; th.e = null }
-  // かけらをこぼす
+  // 予兆: 分かれ目の14m手前から、屋根へ行くなら木箱の方へ体を向けて振り向く・かけらが木箱側へ寄る
+  th.tele = null; th.look *= Math.exp(-dt * 3)
+  if (th.fork && ring.includes(e.b)) { const fr = N[th.fork.ring], dfk = Math.hypot(fr.x - th.x, fr.z - th.z); if (dfk < TUNE.teleD) { th.tele = th.intent; if (!th.fork.sent) { th.fork.sent = 1; S.events.push(['tele', +S.t.toFixed(2), th.intent, +S.gap.toFixed(1)]) } const gn = N[th.fork.g], side = Math.sign((gn.x - th.x) * Math.cos(th.yaw) - (gn.z - th.z) * Math.sin(th.yaw)) || 1; if (th.intent === 'roof') { th.yaw += -side * 0.35 * (1 - dfk / TUNE.teleD); th.look = -side * 0.9 } else th.look = 0 } }
+  if (f >= 1) { if (e.type === 'drop') th.landT = S.t; th.back = N[e.b].e.find(x => x.b === e.a); th.node = e.b; th.e = null }
+  // かけら: 通りでは多く、屋根の上では少し。予兆の間は行く側へ寄る
   th.dropT -= dt
-  if (th.dropT <= 0) { th.dropT = TUNE.dropT * (0.7 + S.R() * 0.6); S.bits.push({ x: th.x + (S.R() - 0.5) * 0.5, y: th.y, z: th.z + (S.R() - 0.5) * 0.5, r: S.R() * 6, t: S.t }) }
+  if (th.dropT <= 0) {
+    th.dropT = (th.y > 1.5 ? TUNE.dropRoof : TUNE.dropT) * (0.7 + S.R() * 0.6)
+    let ox = (S.R() - 0.5) * 0.5, oz = (S.R() - 0.5) * 0.5
+    if (th.tele === 'roof') { const gn = N[th.fork.g]; const l = Math.hypot(gn.x - th.x, gn.z - th.z) || 1; ox += (gn.x - th.x) / l * 1.2; oz += (gn.z - th.z) / l * 1.2 }
+    S.bits.push({ x: th.x + ox, y: th.y, z: th.z + oz, r: S.R() * 6, t: S.t })
+  }
   if (S.bits.length > 260) S.bits.splice(0, 40)
 }
 
@@ -752,9 +775,9 @@ function tackleBtn() {
   if (y.cd > 0 || y.scr) { y.tapQ = S.t; return }
   y.cd = 0.8; y.dash = 0.3; S.events.push(['dash', +S.t.toFixed(2)]); sfx('leap', { vol: 0.6, rate: 0.85 })
 }
-function canPounce() { const th = S.th, y = S.you; return !S.caught && th.st === 'run' && th.air !== 2 && Math.hypot(th.x - y.x, th.z - y.z) < reachNow() && Math.abs(th.y - y.y) < 1.6 }
-// 届く距離: 泥棒が元気なうち（最初の1分）は短く、疲れてくると長くなる（距離のバーの金色の幅で見える）
-function reachNow() { return S.t < 60 ? 1.1 : TUNE.reach }
+function canPounce() { const th = S.th, y = S.you; return !S.caught && th.st === 'run' && Math.hypot(th.x - y.x, th.z - y.z) < reachNow() && Math.abs(th.y - y.y) < 1.6 }
+// 届く距離: 泥棒が足を止めた時・引き返した直後・飛び降りた直後に広がる（距離のバーの金色で見える）
+function reachNow() { const th = S.th; let r = 1.6; if (th.air === 2) r += 1.4; if (th.v < 6) r += 2.0; if (S.t - th.turnT < 1.6) r += 1.0; if (S.t - th.landT < 0.9) r += 1.2; return Math.min(4.4, r) }
 function pounce() {
   const y = S.you; S.caught = true; S.catchT = S.t; y.st = 'catch'; y.stT = 99; y.scr = null
   S.events.push(['catch', +S.t.toFixed(2)]); S.endAt = S.t + (S.sim ? 0.1 : 5)
@@ -781,9 +804,12 @@ function upP(e) { const t = touches.get(e.pointerId); if (!t) return; touches.de
 addEventListener('pointerup', upP, true); addEventListener('pointercancel', upP, true)
 for (const [id, f] of [['#bjump', jump], ['#btack', tackleBtn]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); el.classList.add('down') }); el.addEventListener('pointerup', () => el.classList.remove('down')); el.addEventListener('pointerleave', () => el.classList.remove('down')) }
 const keys = new Set()
+let mouseDrag = null
 addEventListener('keydown', e => { if (!S || S.preview) return; const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'e', 'k', 'q'].includes(k)) e.preventDefault(); if (e.repeat) return; keys.add(k); if (k === ' ') jump(); if (k === 'e' || k === 'k') tackleBtn() })
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()))
-let mouseDrag = null
+// 画面を離れたら、押しっぱなしのキーとスティックを全部離す
+function releaseAll() { keys.clear(); touches.clear(); stickEl.hidden = true; mouseDrag = null; if (S) { S.inp.x = 0; S.inp.z = 0 } }
+addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') releaseAll() })
 $('#cv').addEventListener('mousedown', e => { mouseDrag = { x: e.clientX, y: e.clientY } })
 addEventListener('mousemove', e => { if (!mouseDrag || !S) return; S.camYaw -= (e.clientX - mouseDrag.x) * 0.006; S.camPitch = clamp(S.camPitch + (e.clientY - mouseDrag.y) * 0.004, -0.15, 0.95); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; S.camIdle = 0 })
 addEventListener('mouseup', () => { mouseDrag = null })
@@ -806,9 +832,10 @@ function update(dt) {
   if (S.bot) S.bot(dt)
   const y = S.you
   if (y.tapQ && S.t - y.tapQ < 0.8 && y.cd <= 0 && !y.scr) { y.tapQ = 0; tackleBtn() }
-  stepPlayer(dt); stepThief(dt)
+  { const ox = y.x, oz = y.z; stepPlayer(dt); const d = Math.hypot(y.x - ox, y.z - oz); if (y.y > 2.2) y.roofM = (y.roofM || 0) + d; else y.streetM = (y.streetM || 0) + d }
+  stepThief(dt)
   // かけらを拾う
-  for (const b of S.bits) { if (b.taken) continue; if (Math.abs(b.x - y.x) < 0.7 && Math.abs(b.z - y.z) < 0.7 && Math.abs(b.y - y.y) < 1.4) { b.taken = 1; y.picks++; y.boost = Math.min(TUNE.maxB, y.boost + TUNE.bit); y.lean = 1; y.flash = 1; y.streak = S.t - y.lastPick < 1.3 ? y.streak + 1 : 1; y.lastPick = S.t; sfx('crunch', { vol: 0.3, rate: 1.2 + 0.09 * Math.min(10, y.streak), jitter: 0.02 }) } }
+  for (const b of S.bits) { if (b.taken) continue; if (Math.abs(b.x - y.x) < 0.7 && Math.abs(b.z - y.z) < 0.7 && Math.abs(b.y - y.y) < 1.4) { b.taken = 1; y.picks++; y.boost = Math.min(TUNE.maxB, y.boost + TUNE.bit); y.lean = 1; y.flash = 1; y.streak = S.t - y.lastPick < 1.3 ? y.streak + 1 : 1; y.lastPick = S.t; if (y.streak >= 5) { S.xray = S.t + 3; y.streak = 0; S.events.push(['xray', +S.t.toFixed(2)]) } sfx('crunch', { vol: 0.3, rate: 1.2 + 0.09 * Math.min(10, y.streak), jitter: 0.02 }) } }
   S.gap = Math.hypot(S.th.x - y.x, S.th.z - y.z)
   if (!S.caught && S.th.st === 'run') S.minGap = Math.min(S.minGap, S.gap)
   // 時間切れ: 泥棒は屋根へ登って1枚かじる
@@ -818,10 +845,12 @@ function update(dt) {
 function end() {
   if (S.over) return; S.over = true
   const y = S.you, tr = Object.values(y.tricks).reduce((a, b) => a + b, 0)
-  const r = { caught: S.caught, time: S.caught ? +S.catchT.toFixed(1) : null, minGap: +S.minGap.toFixed(1), tricks: tr, kinds: { ...y.tricks }, picks: y.picks, falls: y.falls, t: +S.t.toFixed(1) }
+  const roofM = Math.round(y.roofM || 0), streetM = Math.round(y.streetM || 0), route = roofM > streetM * 0.5 ? 'roof' : 'street'
+  const r = { roofM, streetM, cuts: S.th.cuts, route, caught: S.caught, time: S.caught ? +S.catchT.toFixed(1) : null, minGap: +S.minGap.toFixed(1), tricks: tr, kinds: { ...y.tricks }, picks: y.picks, falls: y.falls, t: +S.t.toFixed(1) }
   r.score = r.caught ? 3000 - r.time * 10 + tr : Math.round(1000 - r.minGap * 15 + tr * 3 + r.picks)
   r.rank = r.caught ? (r.time < 90 ? 5 : 4) : r.minGap > 25 ? 0 : r.minGap > 12 ? 1 : r.minGap > 6 ? 2 : 3
   S.result = r; window.__ndFResult = r
+  if (!S.sim && r.caught) { try { const k = 'ndF_best_' + route, b0 = +localStorage.getItem(k) || 0; r.best = b0 && b0 < r.time ? b0 : r.time; r.newBest = !b0 || r.time < b0; if (r.newBest) localStorage.setItem(k, r.time) } catch (e) {} }
   if (S.sim) return
   if (!S.photo) { try { stage.render(); S.photo = renderer.domElement.toDataURL('image/jpeg', 0.82) } catch (e) {} }
   for (const id of ['#bar', '#pad', '#ctl', '#clock', '#hint', '#thmark', '#stick']) $(id).hidden = true
@@ -836,7 +865,8 @@ function fillResult() {
   $('#rrank').textContent = L[lang].ranks[r.rank]
   $('#rcap').textContent = r.caught ? T('capGot') : T('capLost')
   if (S.photo) $('#rphoto').src = S.photo
-  $('#rstat').textContent = L[lang].stat(r)
+  const ic = { roof: '<svg viewBox="0 0 20 20"><path d="M1 11 10 3l9 8" stroke="#fff8e6" stroke-width="2.4" fill="none"/><path d="M4 11h12v7H4z" fill="#fff8e6" opacity=".5"/></svg>', street: '<svg viewBox="0 0 20 20"><path d="M6 19 8 1M14 19 12 1" stroke="#fff8e6" stroke-width="2.4"/><path d="M10 4v2M10 9v2M10 14v2" stroke="#fff8e6" stroke-width="2"/></svg>', cut: '<svg viewBox="0 0 20 20"><path d="M15 5a6 6 0 1 0 1 7" stroke="#fff8e6" stroke-width="2.4" fill="none"/><path d="M15 1v5h-5" stroke="#fff8e6" stroke-width="2.4" fill="none"/></svg>' }
+  $('#rstat').innerHTML = `<span>${ic.roof}${r.roofM}m</span><span>${ic.street}${r.streetM}m</span><span>${ic.cut}${r.cuts}</span>` + (r.best ? `<span class="best">${r.route === 'roof' ? ic.roof : ic.street}${Math.floor(r.best / 60)}:${String(Math.round(r.best % 60)).padStart(2, '0')}${r.newBest ? '＊' : ''}</span>` : '')
 }
 let shareBlob = null
 function makeShare() {
@@ -866,6 +896,10 @@ const streaks = Array.from({ length: 60 }, () => ({ a: Math.random() * Math.PI *
 let lastNow = performance.now(), stepPh = 0
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), _d = new THREE.Vector3()
 deer.root.rotation.order = 'YXZ'
+const sun = scene.children.find(o => o.isDirectionalLight)
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.002; scene.add(sun.target)
+for (const r of [deer, thief]) r.root.traverse(o => { if (o.isMesh) o.castShadow = true })
 function render() {
   const now = performance.now(), rdt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now
   if (S) {
@@ -908,8 +942,9 @@ function render() {
     thief.root.rotation.set(0, (thief.root.rotation.y || 0) + dyaw * Math.min(1, rdt * 8), 0)
     thief.mixer.update(rdt)
     thief.bundle.visible = !S.caught
+    const xr = S.xray && S.t < S.xray; if (xr !== thief.xr) { thief.xr = xr; thief.obj.traverse(o => { if (o.isMesh) { o.material.depthTest = !xr; o.renderOrder = xr ? 9 : 0 } }) }
     thief.one.visible = th.st === 'roof' && th.roofT > 0.6
-    for (const p of props) if (p.obj) { const near = !S.preview && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 32; p.obj.visible = near; if (near) p.mixer.update(rdt) }
+    for (const p of props) if (p.obj) { p.obj.position.set(p.x + (p.ox || 0), 0, p.z + (p.oz || 0)); const near = !S.preview && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 32; p.obj.visible = near; if (near) p.mixer.update(rdt) }
     // 道の鹿の群れは近いと首を上げてこちらを見る
     for (const p of props) if (p.deer) { const near = Math.hypot(p.x - y.x, p.z - y.z) < 7; p.deer.forEach((d, k) => { if (d.by == null) { d.by = d.yaw; d.bp = d.pose } d.pose = near ? 'idle' : d.bp; d.yaw = near ? Math.atan2(y.x - d.x, y.z - d.z) : d.by }) }
     // かけら
@@ -953,6 +988,7 @@ function render() {
     }
     if (window.__ndF && window.__ndF.cam) { const c = window.__ndF.cam(y, th); cx = c[0]; cy = c[1]; cz = c[2]; lx = c[3]; ly = c[4]; lz = c[5] }
     camera.position.set(cx, cy, cz); camera.lookAt(lx, ly, lz)
+    sun.position.set(y.x - 12, y.y + 20, y.z + 10); sun.target.position.set(y.x, y.y, y.z)
     const fov = S.preview ? 42 : 64 + 14 * k
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix() }
     Snd.ctx && Snd.loops.wind && Snd.loops.wind.g && Snd.loops.wind.g.gain.setTargetAtTime(S.preview || S.over ? 0.0001 : 0.04 + 0.35 * k, Snd.ctx.currentTime, 0.2)
@@ -993,7 +1029,7 @@ function drawUI() {
   mk.hidden = !onScr || S.caught; if (onScr) { mk.style.left = mp.x + 'px'; mk.style.top = mp.y + 'px' }
   // 画面の外にいる時は、端に向きの矢印
   const ar = $('#tharrow')
-  if (!onScr && !S.caught && S.th.st === 'run') { const ang = Math.atan2(S.th.x - camera.position.x, S.th.z - camera.position.z) - Math.atan2(-Math.sin(S.camYaw), -Math.cos(S.camYaw)); const a2 = -ang; ar.hidden = false; ar.style.transform = `translate(-50%,-50%) rotate(${a2}rad) translateY(-${Math.min(innerWidth, innerHeight) * 0.36}px)` } else ar.hidden = true
+  if (!onScr && !S.caught && S.th.st === 'run') { const ang = Math.atan2(S.th.x - camera.position.x, S.th.z - camera.position.z) - Math.atan2(-Math.sin(S.camYaw), -Math.cos(S.camYaw)); const a2 = -ang; const dy = S.th.y - S.you.y; ar.classList.toggle('up', dy > 1.5); ar.classList.toggle('down', dy < -1.5); ar.hidden = false; ar.style.transform = `translate(-50%,-50%) rotate(${a2}rad) translateY(-${Math.min(innerWidth, innerHeight) * 0.36}px)` } else ar.hidden = true
   hint(S.t < 5 ? T('hint') : '')
 }
 
@@ -1011,7 +1047,7 @@ function makeBot(mode, seed) {
   const nov = mode === 'novice', kickM = mode === 'kick'
   const ground = e => N[e.b].tag !== 'roof' && N[e.a].tag !== 'roof' && e.type !== 'climb' && e.type !== 'kick'
   // short: 屋根の近道も使う（壁蹴り・竿・壁走りは避ける時もある）／kick: 壁蹴りと竿の道を好んで使う／novice: 初めての人（決めるのが遅い・屋根は半分くらい・跳ぶのが遅れる）
-  let allow = mode === 'short' || kickM ? null : mode === 'alley' ? ground : null
+  let allow = mode === 'short' || kickM || mode === 'read' || mode === 'guess' ? null : mode === 'alley' || mode === 'chase' ? ground : null
   return dt => {
     const y = S.you, th = S.th
     S.botIn.x = 0; S.botIn.z = 0
@@ -1027,9 +1063,19 @@ function makeBot(mode, seed) {
       // 泥棒の行き先（体の向きと道筋から読む）: これから通る点と、そこに着く時間
       const ahead = [[tn, th.e ? Math.hypot(N[tn].x - th.x, N[tn].z - th.z) / TUNE.thV : 0]]
       let t0 = ahead[0][1]; for (const e2 of (th.route || []).slice(0, 6)) { t0 += e2.d / TUNE.thV; ahead.push([e2.b, t0]) }
+      // 読む型: 予兆（振り向き・体の向き・かけらの寄り）が見えたら、その先の出口へ先回り
+      if ((mode === 'read' || mode === 'guess') && th.tele && th.fork) { const fr = th.fork.ring; let ex
+        // 読まない型は、予兆を見ずに当てずっぽうで決める
+        const it = mode === 'read' ? th.tele : (th.fork.guess = th.fork.guess || (R() < 0.5 ? 'roof' : 'ring'))
+        // 屋根へ行くなら木箱の段の前、通りを行くなら分かれ目の先の点で待ち伏せる
+        if (it === 'roof') ex = th.fork.g
+        else ex = null
+        if (ex != null) { const dd = Math.hypot(N[ex].x - th.x, N[ex].z - th.z); ahead.length = 0; ahead.push([ex, dd / TUNE.thV + 1]) } }
+      // 追うだけの型: 泥棒の次の点だけ
+      if (mode === 'chase') { ahead.length = 0; ahead.push([th.e ? th.e.a : th.node, 0]) }
       const cand = N.filter(n => (n.tag !== 'roof') && Math.abs(n.y - y.y) < 1.5).map(n => [n.id, Math.hypot(n.x - y.x, n.z - y.z)]).sort((p, q) => p[1] - q[1]).slice(0, 3)
       let best = null, bd = 1e9
-      for (const [from, d0] of cand) for (const [goal, tth] of ahead) { const p2 = path(from, goal, allow); if (!p2) continue; const tme = (d0 + p2.d - (kickM || mode === 'short' ? p2.edges.filter(x => x.type === 'kick' || x.type === 'bar').length * 30 : 0)) / (TUNE.run + 0.5); const sc = tme <= tth + 0.5 ? tme : tme + 100 + tth; if (sc < bd) { bd = sc; best = p2; best.from = from } }
+      for (const [from, d0] of cand) for (const [goal, tth] of ahead) { const p2 = path(from, goal, allow); if (!p2) continue; const tme = (d0 + p2.d - (kickM || mode === 'short' || mode === 'read' || mode === 'guess' ? p2.edges.filter(x => x.type === 'kick' || x.type === 'bar').length * 30 : 0)) / (TUNE.run + 0.5); const sc = tme <= tth + 0.5 ? tme : tme + 100 + tth; if (sc < bd) { bd = sc; best = p2; best.from = from } }
       plan = best; k = 0; jumpedFor = null
     }
     let tx, tz, ty = y.y

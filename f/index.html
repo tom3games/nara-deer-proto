@@ -47,6 +47,9 @@
 @keyframes rg2{from{transform:scale(1)}to{transform:scale(1.12)}}
 #clock{position:fixed;z-index:4;right:calc(12px + env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 4px);font:900 20px/1 "Hiragino Sans",sans-serif;color:#fff8e6;text-shadow:0 1px 4px #000c;font-variant-numeric:tabular-nums;pointer-events:none}
 #clock.low{color:#ffb36a}
+#tharrow.up{border-bottom-color:#7fd0ff;transform-origin:center}
+#tharrow.up::after{content:'';position:absolute;left:-9px;top:6px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:14px solid #7fd0ff}
+#tharrow.down{opacity:.6}
 #tharrow{position:fixed;z-index:4;left:50%;top:50%;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:22px solid #ffd76a;filter:drop-shadow(0 0 2px #3a2410);pointer-events:none}
 /* 遠くの泥棒の印 */
 #thmark{position:fixed;z-index:4;pointer-events:none;transform:translate(-50%,-100%)}
@@ -77,7 +80,8 @@
 .rrow{display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
 .xbtn{appearance:none;border:0;width:58px;height:58px;border-radius:12px;background:#111;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
 .xbtn svg{width:24px;height:24px}
-.rstat{margin:10px 0 0;font-size:15px;color:#fff8e6;text-shadow:0 1px 4px #000a;letter-spacing:.05em}
+.rstat{margin:12px 0 0;display:flex;gap:16px;justify-content:center;font:700 17px/1 sans-serif;color:#fff8e6;text-shadow:0 1px 4px #000a}
+.rstat span{display:flex;align-items:center;gap:5px}.rstat svg{width:20px;height:20px}.rstat .best{color:#ffd76a}
 @media (max-height:700px){.photo{width:min(50vw,180px)}.verdict{font-size:38px}.moves{font-size:13px;gap:4px 10px}}
 </style>
 </head><body>
@@ -119,5 +123,5 @@ setTimeout(function(){if(window.__ndFReady||!errs.length&&window.__jsUp)return;v
 </script>
 <script src="../shared/sfx.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
-<script type="module" src="game.js?v=11"></script>
+<script type="module" src="game.js?v=12"></script>
 </body></html>
