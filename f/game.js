@@ -510,23 +510,34 @@ function hint(txt) { const h = $('#hint'); if (hint.last === txt) return; hint.l
 // ---- 入力（指1本: なぞって左右・上下にはらって跳ぶ／すべる・タップでタックル） ----
 const pad = $('#pad'); let fp = null
 const K = () => 7.2 / Math.max(300, innerWidth)
+// タップ: 指を動かさずに離した押し（はらいが出た押しは除く）。iOS の指は離す前に数px揺れるので 18px まではタップ。
+// 押していた時間では切らない（iOS シミュレーターの操作では押してから離すまでが1〜2.5秒になり、時間で切ると全部落ちた）
+const TAP_MOVE = 18
 pad.addEventListener('pointerdown', e => {
-  if (!S || S.over || fp) return; e.preventDefault()
-  const now = performance.now(); fp = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, ax: e.clientX, ay: e.clientY, at: now, moved: false, tx0: S.you.tx }
+  // 前の指の離しが届かなかった時も、新しい指で置きかえる（止まったままにしない）
+  if (!S || S.over) return; e.preventDefault(); S.events.push(['pd', +S.t.toFixed(2)])
+  const now = performance.now(); fp = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, ts0: e.timeStamp, ax: e.clientX, ay: e.clientY, at: now, moved: false, tx0: S.you.tx }
   try { pad.setPointerCapture(e.pointerId) } catch (er) {}
 })
 pad.addEventListener('pointermove', e => {
   if (!fp || e.pointerId !== fp.id || !S) return
   const now = performance.now(), dx = e.clientX - fp.x0, dy = e.clientY - fp.y0
-  if (Math.abs(dx) > 9 || Math.abs(dy) > 9) fp.moved = true
+  fp.far = Math.max(fp.far || 0, Math.hypot(dx, dy)); if (fp.far > TAP_MOVE) fp.moved = true
   // はらう: 短い時間に縦へ大きく動いた
   const fy = e.clientY - fp.ay, fx = e.clientX - fp.ax, th = Math.max(26, innerHeight * 0.035)
-  if (Math.abs(fy) > th && Math.abs(fy) > Math.abs(fx) * 1.4 && now - fp.at < 280) { act(fy < 0 ? 'up' : 'down'); fp.ax = e.clientX; fp.ay = e.clientY; fp.at = now + 120; fp.x0 += fx; return }
+  if (Math.abs(fy) > th && Math.abs(fy) > Math.abs(fx) * 1.4 && now - fp.at < 280) { fp.flicked = true; act(fy < 0 ? 'up' : 'down'); fp.ax = e.clientX; fp.ay = e.clientY; fp.at = now + 120; fp.x0 += fx; return }
   if (now - fp.at > 280) { fp.ax = e.clientX; fp.ay = e.clientY; fp.at = now }
   steer(clamp(fp.tx0 + dx * K(), -XMAX, XMAX))
 })
-function padUp(e) { if (!fp || e.pointerId !== fp.id) return; if (!fp.moved && performance.now() - fp.t0 < 320) act('tap'); fp = null }
-pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', () => { fp = null })
+function padUp(e) {
+  if (!fp || e.pointerId !== fp.id) return
+  const durH = performance.now() - fp.t0, durE = e.timeStamp - fp.ts0, dur = durE > 0 && durE < 1e5 ? durE : durH, far = Math.max(fp.far || 0, Math.hypot(e.clientX - fp.x0, e.clientY - fp.y0))
+  window.__lastTap = { dur: Math.round(dur), durH: Math.round(durH), far: Math.round(far), type: e.pointerType }
+  if (!fp.flicked && far <= TAP_MOVE) act('tap')
+  fp = null
+}
+// 離しは画面のどこで起きても拾う（指が #pad の外で離れても、取り込みが外れても）
+addEventListener('pointerup', padUp, true); addEventListener('pointercancel', e => { if (fp && e.pointerId === fp.id) fp = null }, true)
 addEventListener('keydown', e => {
   if (!S || S.over || S.preview) return
   const k = e.key
@@ -541,7 +552,8 @@ function act(dir) {
   if (S.caught || S.th.st === 'roof') return
   if (dir === 'tap') {
     if (canPounce()) { pounce(); return }
-    if (y.cd > 0 || y.st === 'stumble' || y.air || y.st === 'slide') return
+    // 今出せない時（跳ぶ・すべる・よろけ・間隔待ち）は覚えておき、出せる瞬間に出す
+    if (!tackleReady()) { y.tapQ = S.t; S.events.push(['tapq', +S.t.toFixed(2)]); return }
     tackle(); return
   }
   if (y.st === 'stumble' || y.air || y.st === 'slide' || y.st === 'wall' || y.st === 'tackle') return
@@ -557,6 +569,7 @@ function act(dir) {
 // x の近くで、次に来る障害
 function nextNear(s, x, range) { for (const it of S.course.items) { if (it.s <= s + 0.3 || it.gone) continue; if (it.s > s + range) break; if (isFull(it) || Math.abs(it.x - x) < it.w + 0.5) return it } return null }
 const isFull = it => it.kind === 'sao' || it.kind === 'nobori'
+function tackleReady() { const y = S.you; return y.cd <= 0 && !y.air && y.st !== 'stumble' && y.st !== 'slide' && y.st !== 'tackle' && y.st !== 'wobble' }
 function canPounce(r = TUNE.reach) { return !forkAt(S.th.s + 3) && !forkAt(S.th.s - 2) && S.gap < r && S.th.st !== 'roof' && S.th.climb < 0.45 && Math.abs(S.th.x - S.you.x) < 2.6 && S.t > GO_T + 2 }
 // タックル: 肩から前へ短く突進。人が前にいたら止まる（人は突かない）
 function tackle() {
@@ -596,6 +609,7 @@ function update(dt) {
   // 鹿
   const prevS = y.s, prevX = y.x
   y.cd = Math.max(0, y.cd - dt); y.lean = Math.max(0, y.lean - dt * 2.5)
+  if (y.tapQ && !S.caught && S.th.st === 'run') { if (canPounce()) { y.tapQ = 0; pounce() } else if (S.t - y.tapQ > 0.9) y.tapQ = 0; else if (tackleReady()) { y.tapQ = 0; tackle() } }
   if (!S.caught) {
     if (y.st === 'stumble') { y.stT -= dt; y.v = Math.max(TUNE.stV, y.v - 25 * dt); if (y.stT <= 0) y.st = 'run' }
     else if (y.st === 'wobble') { y.stT -= dt; y.v = Math.min(y.v, TUNE.base * 0.8); if (y.stT <= 0) y.st = 'run' }
