@@ -9,3 +9,17 @@
 
 - snd/horn1.mp3, horn2.mp3, horn3.mp3: File:Hunting horn tone.ogg（Commons）から3音を切り出し / Alon-De-Lon / CC0
 - 使わなかった: Pararira Horn (D)(G)（ケニアのマタトゥ=乗合バスのクラクション楽器で、ホルンの音ではなかった）
+## 試作E（転がるせんべいを追え）
+- snd/e_horn1.mp3: Car Horn / 15HPanska_Ruttner_Jan / CC0
+- snd/e_horn2.mp3: Car Horn / 15HPanska_Ruttner_Jan / CC0
+- snd/e_crunch1.mp3: Cereal raisin bran / chocoholic / Public domain
+- snd/e_crunch2.mp3: Cereal raisin bran / chocoholic / Public domain
+- snd/e_crunch3.mp3: Cereal raisin bran / chocoholic / Public domain
+- snd/e_crack1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/e_crack2.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/e_leap1.mp3: Swishes Sound Pack / artisticdude / CC0
+- snd/e_leap2.mp3: Swishes Sound Pack / artisticdude / CC0
+- snd/e_bonk.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/e_city.mp3: 上の41〜65秒（静かな通り・車が1台通る）を1.5秒の重ね合わせで継ぎ目なしのループにしたもの（22.5秒・16kHz・WAV） / cori / Public domain
+- assets/cars/*.glb・Textures/colormap.png: Car Kit / Kenney / CC0 / https://kenney.nl/assets/car-kit
+- assets/people/man.glb・woman.glb: Ultimate Modular Men「Casual_2」・Ultimate Modular Women「Casual」/ Quaternius / CC0（使うアニメだけ残して glb にした。tools/slim_gltf.py）

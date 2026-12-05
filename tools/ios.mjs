@@ -28,17 +28,24 @@ for (const g of (process.argv[4] || 'abc').split('')) {
     await exec(`const b=document.getElementById('bow'); const P=window.__ndB; let n=0; const iv=setInterval(()=>{ const q=P.pending()[0]; if(!q||P.now()<q.early+0.3||window.__busy) return; window.__busy=1; const hold=q.type===2?650:130; const dn=()=>b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:7,bubbles:true,cancelable:true})); const up=()=>b.dispatchEvent(new PointerEvent('pointerup',{pointerId:7,bubbles:true,cancelable:true})); dn(); setTimeout(()=>{up(); if(q.type===3){ setTimeout(()=>{dn(); setTimeout(()=>{up();window.__busy=0},110)},150)} else window.__busy=0 }, q.type===3?110:hold) },100); window.__iv=iv`)
     await sleep(14000)
     out.count = await exec('return window.__ndB.count()'); out.wins = await exec('return window.__ndB.S.wins')
+  } else if (g === 'e') {
+    // 右へなぞる → 離す → タップで跳ぶ（pointer を本物と同じ順で送る）
+    await exec(`const p=document.getElementById('pad'); const ev=(n,x)=>p.dispatchEvent(new PointerEvent(n,{pointerId:9,pointerType:'touch',bubbles:true,cancelable:true,clientX:x,clientY:560})); window.__x0=window.__ndE.world().dx; ev('pointerdown',150); ev('pointermove',190); ev('pointermove',230); ev('pointerup',230)`)
+    await sleep(1200); out.dx = await exec('return [window.__x0, window.__ndE.world().dx]')
+    await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerdown',{pointerId:10,pointerType:'touch',bubbles:true,cancelable:true,clientX:200,clientY:560})); p.dispatchEvent(new PointerEvent('pointerup',{pointerId:10,pointerType:'touch',bubbles:true,cancelable:true,clientX:200,clientY:560}))`)
+    await sleep(150); out.leap = await exec('return window.__ndE.world().st')
+    await exec(`window.__ndE.autoplay('human', 3)`); await sleep(15000); out.auto = await exec('return JSON.stringify(window.__ndE.world())')
   } else {
     await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerdown',{pointerId:7,bubbles:true,cancelable:true,clientX:200,clientY:560})); p.dispatchEvent(new PointerEvent('pointermove',{pointerId:7,bubbles:true,clientX:200,clientY:515}))`)
     await sleep(1500); out.pz = await exec('return window.__ndC.world().pz')
   }
   await shot(g + '_play')
-  await exec(`window.__nd${NS}.S.left = 0.05`); await sleep(2500)
+  await exec(g === 'e' ? `window.__ndE.S.misses = 3; window.__ndE.S.endAt = window.__ndE.S.t + 0.01` : `window.__nd${NS}.S.left = 0.05`); await sleep(2500)
   out.resultShown = await exec(`return !document.getElementById('result').hidden`)
   out.fitResult = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
   await shot(g + '_result')
   await exec(`document.getElementById('retry').click()`); await sleep(1200)
-  out.retry = await exec(`return window.__nd${NS}.S.left > 10`)
+  out.retry = await exec(g === 'e' ? 'return !window.__ndE.S.over && window.__ndE.S.t < 3' : `return window.__nd${NS}.S.left > 10`)
   res[g] = out
 }
 console.log(JSON.stringify(res, null, 1))

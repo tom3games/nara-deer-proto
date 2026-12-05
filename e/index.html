@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>転がるせんべいを追え（試作E）</title>
+<meta property="og:title" content="転がるせんべいを追え">
+<meta property="og:description" content="奈良の鹿になって、坂道を転がっていく鹿せんべいを追いかける。信号も車もおかまいなしに転がっていく。">
+<link rel="stylesheet" href="../shared/base.css?v=1">
+<style>
+#pad{position:fixed;inset:0;z-index:3;touch-action:none}
+.hud .ema{min-width:86px}
+.lives{position:fixed;z-index:4;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:7px;pointer-events:none}
+.lives i{display:block;width:24px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d38c,#c39a4d);box-shadow:0 2px 0 #8b6428;position:relative}
+.lives i::after{content:"";position:absolute;left:9px;top:0;bottom:0;width:6px;background:#f4ecd8;opacity:.85}
+.lives i.x{background:#0003;box-shadow:none}.lives i.x::after{opacity:0}
+/* せんべいの位置の印 */
+#tag{position:fixed;z-index:4;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font:900 13px/1 sans-serif;color:#fff8e6;text-shadow:0 1px 3px #000c}
+#tag i{display:block;width:0;height:0;margin-top:3px;border-left:9px solid transparent;border-right:9px solid transparent;border-top:13px solid #d8321f;filter:drop-shadow(0 1px 1px #0009)}
+#tag.far i{border-top-color:#ffd24a}
+/* 歩行者信号（待ち時間の目盛つき） */
+#sig{position:fixed;z-index:4;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 88px);width:62px;padding:6px 6px 7px;background:#2b2d2f;border-radius:6px;box-shadow:inset 0 0 0 2px #50545a,0 3px 8px #0006;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+#sig .lamp{width:46px;height:46px;border-radius:5px;background:#111;display:flex;align-items:center;justify-content:center}
+#sig svg{width:34px;height:34px;opacity:.18}
+#sig .on svg{opacity:1}
+#sig .red.on{box-shadow:inset 0 0 12px #ff3b2a66}
+#sig .blue.on{box-shadow:inset 0 0 12px #26d0b066}
+#sig .bars{display:flex;flex-direction:column-reverse;gap:2px;width:46px}
+#sig .bars b{display:block;height:4px;background:#e23a2a;opacity:.15}
+#sig .bars b.on{opacity:1}
+#sig.go .bars b{background:#2fd3b4}
+#sig .lbl{font:700 10px/1 sans-serif;color:#cfd3d6;letter-spacing:.1em}
+#msg{position:fixed;z-index:6;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:32px;letter-spacing:.12em;color:#fff8e6;text-shadow:0 2px 0 #5a3d17,0 0 14px #000a;pointer-events:none;opacity:0;transition:opacity .2s}
+#msg.on{opacity:1}
+#msg small{display:block;font-size:15px;letter-spacing:.08em;margin-top:6px}
+#hint{position:fixed;z-index:6;left:0;right:0;text-align:center;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 40px);font-weight:900;font-size:16px;letter-spacing:.06em;color:#fff8e6;text-shadow:0 1px 6px #000c;pointer-events:none;line-height:1.6}
+#finger{position:fixed;z-index:6;left:50%;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 100px);width:150px;height:44px;margin-left:-75px;pointer-events:none}
+#finger i{position:absolute;top:6px;left:58px;width:32px;height:32px;border-radius:50%;background:#fff8e6cc;box-shadow:0 0 0 4px #fff8e655;animation:fg 1.6s ease-in-out infinite}
+@keyframes fg{0%,100%{transform:translateX(-46px)}50%{transform:translateX(46px)}}
+.legend{margin:14px auto 0;display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center;max-width:19em;text-align:left;font-size:14px;line-height:1.45;color:#fff8e6;text-shadow:0 1px 5px #2a1d0a}
+.legend b{display:inline-block;min-width:4.2em;padding:3px 7px;border-radius:4px;background:#2b2d2fcc;font-size:12px;letter-spacing:.06em;text-align:center;color:#fff}
+.topbtn{position:fixed;z-index:7;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:8px}
+.topbtn button{appearance:none;border:0;width:44px;height:36px;border-radius:6px;background:#2b2d2f99;color:#fff8e6;font:700 13px/1 sans-serif;padding:0}
+.topbtn svg{width:20px;height:20px;display:block;margin:auto}
+/* 結果: 撮った写真 */
+.photo{margin:10px auto 0;width:min(64vw,250px);background:#fbf7ee;padding:8px 8px 22px;box-shadow:0 6px 16px #0007;transform:rotate(-2.2deg);position:relative}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ccc}
+.photo span{position:absolute;left:0;right:0;bottom:4px;font:700 11px/1 sans-serif;color:#7a6a50;letter-spacing:.08em}
+.rrow{display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+.xbtn{appearance:none;border:0;width:58px;height:58px;border-radius:12px;background:#111;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.xbtn svg{width:24px;height:24px}
+.caution{margin:8px 0 0;font-size:12px;color:#ffe9b3;text-shadow:0 1px 4px #000a}
+.dist{font-size:16px;letter-spacing:.08em;color:#fff8e6;margin:4px 0 0;text-shadow:0 1px 5px #000a}
+#result .big{font-size:clamp(64px,21vw,104px)}
+@media (max-height:700px){.photo{width:min(52vw,190px)}#result .big{font-size:64px}.legend{font-size:13px;gap:5px 8px}.lead{font-size:14px}}
+</style>
+</head><body>
+<main id="app">
+<canvas id="cv"></canvas>
+<div id="pad" hidden></div>
+<div id="tag" hidden><span id="tagd">0m</span><i></i></div>
+<div class="hud" id="hud" hidden>
+ <div class="ema"><span data-t="eaten">食べた</span><b id="hEat">0</b></div>
+ <div class="ema"><span data-t="ran">走った</span><b id="hDist">0</b></div>
+</div>
+<div class="lives" id="lives" hidden><i></i><i></i><i></i></div>
+<div id="sig" hidden><div class="lamp red"><svg viewBox="0 0 34 34"><circle cx="17" cy="6" r="4" fill="#ff3b2a"/><path d="M11 12h12v11h-3v10h-6V23h-3z" fill="#ff3b2a"/></svg></div><div class="lamp blue"><svg viewBox="0 0 34 34"><circle cx="18" cy="5" r="4" fill="#2fd3b4"/><path d="M14 11l7 1 4 7-3 1-3-5-1 6 5 6-2 6-3-1 1-4-4-4-3 9-3-1 3-11 1-6-3 3-2-2z" fill="#2fd3b4"/></svg></div><div class="bars" id="sigbars"></div><div class="lbl" id="siglbl">まって</div></div>
+<div id="msg"></div>
+<div id="hint" hidden></div>
+<div id="finger" hidden><i></i></div>
+<div class="topbtn" id="topbtn"><button id="lang" aria-label="language">EN</button><button id="mute" aria-label="sound"><svg viewBox="0 0 24 24" fill="none" stroke="#fff8e6" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff8e6"/><path id="mutewave" d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14"/></svg></button></div>
+<section id="title" class="screen dim">
+ <div class="title-top"><h1><small data-t="sub">奈良の鹿になって</small><span data-t="name">転がる<br>せんべいを追え</span></h1>
+ <div class="legend">
+  <b data-t="k1">なぞる</b><span data-t="v1">左右に寄る</span>
+  <b data-t="k2">タップ</b><span data-t="v2">ぴょんと跳ぶ（追いつける）</span>
+  <b data-t="k3">赤信号</b><span data-t="v3">鹿は止まる。<br>せんべいは止まらない</span>
+ </div></div>
+ <div class="bottom"><button class="sen" id="start" data-t="start">追いかける</button><p class="credit" data-t="credit">鹿・人・車の3D: Quaternius / Kenney（CC0）。音: Wikimedia Commons ほか（CC0・PD）</p></div>
+</section>
+<section id="result" class="screen dim" hidden>
+ <div class="title-top" style="margin-top:3svh"><p class="rtitle" id="rtitle">食べたせんべい</p><p class="big"><span id="rcount">0</span><small data-t="mai">枚</small></p><p class="dist" id="rdist"></p><div class="rank" id="rrank"></div>
+ <div class="photo"><img id="rphoto" alt=""><span id="rcap">奈良の道で</span></div></div>
+ <div class="bottom"><p class="caution" data-t="caution">奈良の道では、鹿の飛び出しにご注意を。</p><div class="rrow"><button class="sen" id="retry" data-t="retry">もう一回</button><button class="xbtn" id="share" aria-label="X"><svg viewBox="0 0 24 24"><path fill="#fff" d="M18.2 2.5h3.4l-7.4 8.4 8.7 11.6h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.5h7l4.8 6.4zm-1.2 18h1.9L7 4.4H5z"/></svg></button></div><a class="link" href="../" data-t="back">試作の一覧へ</a></div>
+</section>
+<div id="load"><span data-t="loading">せんべいが転がっていく</span><i><b id="loadbar" style="animation:none;width:0;margin:0;transition:width .2s"></b></i></div>
+</main>
+<script>
+(function(){var errs=[];window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){var l=document.getElementById('load');if(l)l.hidden=true},12000);
+setTimeout(function(){if(window.__ndEReady||!errs.length&&window.__jsUp)return;var d=document.createElement('div');d.id='boot-err';d.textContent='起動できませんでした\n'+(errs.join('\n')||'(no error)')+'\n'+navigator.userAgent;document.body.appendChild(d)},14000)})();
+</script>
+<script src="../shared/sfx.js?v=1"></script>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<script type="module" src="game.js?v=1"></script>
+</body></html>

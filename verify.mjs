@@ -45,9 +45,10 @@ await t('静的: 後読み正規表現・絵文字・合成音が無い', () => 
   for (const f of files) { const s = readFileSync(f, 'utf8'); if (/\(\?<[=!]/.test(s)) bad.push(f + ' lookbehind'); if (/createOscillator/.test(s)) bad.push(f + ' oscillator'); if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(s)) bad.push(f + ' emoji') }
   ex(!bad.length, bad.join(', ')); return files.length
 })
-await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
+await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/', 'e/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
 
-for (const g of ['a', 'b', 'c']) {
+const endNow = g => g === 'e' ? 'window.__ndE.S.misses = 3; window.__ndE.S.endAt = window.__ndE.S.t + 0.01' : `window.__nd${g.toUpperCase()}.S.left = 0.05`
+for (const g of ['a', 'b', 'c', 'e']) {
   if (only && only !== g) continue
   const NS = g.toUpperCase()
   for (const [w, h] of SIZES) {
@@ -58,7 +59,7 @@ for (const g of ['a', 'b', 'c']) {
       await p.click('#start'); await p.waitForTimeout(1500)
       out.play = await fit(p)
       await p.screenshot({ path: `shots/v_${g}_play_${w}.png` })
-      await p.evaluate(`(()=>{const s=window.__nd${NS}.S; s.left=0.05; ${g === 'c' ? '' : ''}})()`)
+      await p.evaluate(endNow(g))
       await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
       out.result = await fit(p)
       await p.screenshot({ path: `shots/v_${g}_result_${w}.png` })
@@ -95,6 +96,16 @@ for (const g of ['a', 'b', 'c']) {
         await p.waitForTimeout(700); got = await p.evaluate('window.__ndB.S.wins')
       }
       ex(got >= 1, 'no bow matched by real touch')
+    } else if (g === 'e') {
+      // 右へなぞると鹿が右へ寄る・タップで跳ぶ（指1本）
+      await p.waitForTimeout(1200)
+      const x0 = await p.evaluate('window.__ndE.world().dx')
+      await touchDrag(p, 195, 560, 70, 0, 900)
+      const x1 = await p.evaluate('window.__ndE.world().dx')
+      ex(x1 > x0 + 1.0, 'drag right did not move deer right: ' + x0 + ' -> ' + x1)
+      let leapt = false
+      for (let i = 0; i < 6 && !leapt; i++) { await touchHold(p, 195, 560, 60); for (let k = 0; k < 8 && !leapt; k++) { await p.waitForTimeout(50); leapt = (await p.evaluate('window.__ndE.world().st')) === 'leap' } if (!leapt) await p.waitForTimeout(500) }
+      ex(leapt, 'tap did not leap ' + JSON.stringify(await p.evaluate('[window.__ndE.world(), window.__ndE.S.deer.sta, window.__ndE.S.deer.cd]')))
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)
@@ -104,12 +115,12 @@ for (const g of ['a', 'b', 'c']) {
     }
     ex(await muteOk(p), 'muteOk false after play')
     // 何もしない通し → 結果（最低の判定）
-    await p.evaluate(`window.__nd${NS}.S.left = 0.05`)
+    await p.evaluate(endNow(g))
     if (g === 'b') await p.evaluate('window.__ndB.S.left = 0.05')
     await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
     await p.click('#retry'); await p.waitForTimeout(600)
     ex(await p.evaluate('!document.querySelector("#result").hidden === false'), 'retry did not leave result')
-    const S = await p.evaluate(`!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
+    const S = await p.evaluate(g === 'e' ? '!!window.__ndE.S && !window.__ndE.S.over && window.__ndE.S.t < 3' : `!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
     ex(S, 'retry did not restart the run')
     ex(!p.errs.length, p.errs.join(' | '))
     await p.context().close(); return true
@@ -118,13 +129,19 @@ for (const g of ['a', 'b', 'c']) {
     const p = await open(cr, g, 390, 844); await p.click('#start')
     if (g === 'a') { await p.evaluate('window.__ndA.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); ex((await p.evaluate('window.__ndAResult')) === 0, 'idle A should be 0') }
     if (g === 'b') { await p.waitForSelector('#result:not([hidden])', { timeout: 40000 }); const r = await p.evaluate('window.__ndBResult'); ex(r <= 6, 'idle B should lose herd: ' + r); }
+    if (g === 'e') {
+      // 何もしない・人の速さで読む・読まずに飛び出す、を種を変えて回す（ゲームの中で時間を進める）
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'human', 'blind']) { let e = 0; for (let s = 1; s <= 8; s++) e += window.__ndE.sim(m, s * 37).eaten; o[m] = e / 8 } return o })
+      ex(r.idle < r.human && r.idle < r.blind, 'idle should be lowest ' + JSON.stringify(r))
+      await p.context().close(); return r
+    }
     if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); ex(r.maxLine <= 12, 'idle C line too long ' + r.maxLine); return r }
     await p.context().close(); return true
   })
   if (wk) await t(`${g} WebKit: 起動・開始・結果`, async () => {
     const p = await open(wk, g, 390, 844, false)
     await p.click('#start'); await p.waitForTimeout(1500)
-    await p.evaluate(`window.__nd${NS}.S.left = 0.05`)
+    await p.evaluate(endNow(g))
     await p.waitForSelector('#result:not([hidden])', { timeout: 10000 })
     ex(await muteOk(p), 'muteOk false (webkit)')
     ex(!p.errs.length, p.errs.join(' | ')); await p.context().close(); return true
