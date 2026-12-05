@@ -24,3 +24,16 @@
 - assets/cars/*.glb・Textures/colormap.png: Car Kit / Kenney / CC0 / https://kenney.nl/assets/car-kit
 - assets/people/man.glb・woman.glb: Ultimate Modular Men「Casual_2」・Ultimate Modular Women「Casual」/ Quaternius / CC0（使うアニメだけ残して glb にした。tools/slim_gltf.py）
 - snd/e_carpass.mp3: File:Car on cobblestone.ogg / mastermesh / Public domain
+## 試作F（せんべい泥棒を追え）
+- snd/f_hoof1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_hoof2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_hoof3.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_hoof4.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_land.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_slide.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/f_fall.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/f_paper.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/f_win.mp3: 85 Short music jingles / Kenney / CC0
+- snd/f_lose.mp3: 85 Short music jingles / Kenney / CC0
+- assets/f/runner.glb・anim2.glb: Universal Animation Library 1・2 (Standard) / Quaternius / CC0（マネキンと使うアニメだけ残した。tools/slim_glb.py）
+- 鹿の頭: assets/deer.glb（Quaternius Deer・CC0）の頭の部分を切り出して載せた

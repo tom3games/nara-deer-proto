@@ -45,10 +45,10 @@ await t('静的: 後読み正規表現・絵文字・合成音が無い', () => 
   for (const f of files) { const s = readFileSync(f, 'utf8'); if (/\(\?<[=!]/.test(s)) bad.push(f + ' lookbehind'); if (/createOscillator/.test(s)) bad.push(f + ' oscillator'); if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(s)) bad.push(f + ' emoji') }
   ex(!bad.length, bad.join(', ')); return files.length
 })
-await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/', 'e/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
+await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/', 'e/', 'f/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
 
-const endNow = g => g === 'e' ? 'window.__ndE.endNow()' : `window.__nd${g.toUpperCase()}.S.left = 0.05`
-for (const g of ['a', 'b', 'c', 'e']) {
+const endNow = g => g === 'e' || g === 'f' ? `window.__nd${g.toUpperCase()}.endNow()` : `window.__nd${g.toUpperCase()}.S.left = 0.05`
+for (const g of ['a', 'b', 'c', 'e', 'f']) {
   if (only && only !== g) continue
   const NS = g.toUpperCase()
   for (const [w, h] of SIZES) {
@@ -113,6 +113,22 @@ for (const g of ['a', 'b', 'c', 'e']) {
       await p.touchscreen.tap(tb.x, tb.y); await p.waitForTimeout(300)
       const n1 = await p.evaluate('window.__ndE.S.events.filter(e => e[0] === "tackle").length')
       ex(n1 > n0, 'tackle button did not tackle')
+    } else if (g === 'f') {
+      // 指1本ではらう: 右で車線を変える・上で跳ぶ・下ですべる（本物のタッチ）。最初の樽より手前で済ませる
+      await p.waitForTimeout(1500)
+      const w0 = await p.evaluate('window.__ndF.world()')
+      ex(w0.v > 2, 'not running: v=' + w0.v)
+      await touchDrag(p, 150, 600, 100, 0, 120)
+      const l1 = await p.evaluate('window.__ndF.world().lane')
+      ex(l1 === w0.lane + 1, 'swipe right did not change lane: ' + w0.lane + ' -> ' + l1)
+      await p.waitForTimeout(300)
+      await touchDrag(p, 195, 600, 0, -90, 120)
+      const w1 = await p.evaluate('window.__ndF.world()')
+      ex(w1.st === 'jump' || w1.st === 'vault' || w1.st === 'wall' || w1.y > 0.05, 'swipe up did not jump: ' + JSON.stringify(w1))
+      await p.waitForTimeout(800)
+      await touchDrag(p, 195, 500, 0, 90, 120)
+      const w2 = await p.evaluate('window.__ndF.world()')
+      ex(w2.st === 'slide', 'swipe down did not slide: ' + JSON.stringify(w2))
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)
@@ -127,7 +143,7 @@ for (const g of ['a', 'b', 'c', 'e']) {
     await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
     await p.click('#retry'); await p.waitForTimeout(600)
     ex(await p.evaluate('!document.querySelector("#result").hidden === false'), 'retry did not leave result')
-    const S = await p.evaluate(g === 'e' ? '!!window.__ndE.S && !window.__ndE.S.over && window.__ndE.S.t < 3' : `!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
+    const S = await p.evaluate(g === 'e' || g === 'f' ? `!!window.__nd${NS}.S && !window.__nd${NS}.S.over && window.__nd${NS}.S.t < 3` : `!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
     ex(S, 'retry did not restart the run')
     ex(!p.errs.length, p.errs.join(' | '))
     await p.context().close(); return true
@@ -141,6 +157,12 @@ for (const g of ['a', 'b', 'c', 'e']) {
       const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'human', 'hold']) { let e = 0; for (let s = 1; s <= 8; s++) e += window.__ndE.sim(m, s * 37).you; o[m] = e / 8 } return o })
       // 何もしないが最低・読む型が押しっぱなし型に負けない（種40で読む 4.63・押しっぱなし 3.63）
       ex(r.idle === 0 && r.idle < r.hold && r.human > r.hold, 'idle 最低・human > hold ' + JSON.stringify(r))
+      await p.context().close(); return r
+    }
+    if (g === 'f') {
+      // 何もしない・技を使わずよけるだけ・人の速さで技を狙う、を種を変えて回す
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'run', 'trick']) { let sc = 0, c = 0; for (let s = 1; s <= 8; s++) { const x = window.__ndF.sim(m, s * 37); sc += x.score; c += x.caught ? 1 : 0 } o[m] = { score: Math.round(sc / 8), caught: c } } return o })
+      ex(r.idle.score < r.run.score && r.run.score < r.trick.score && r.idle.caught === 0, 'idle < run < trick expected ' + JSON.stringify(r))
       await p.context().close(); return r
     }
     if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); ex(r.maxLine <= 12, 'idle C line too long ' + r.maxLine); return r }
