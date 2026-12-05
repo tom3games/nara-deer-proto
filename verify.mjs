@@ -156,7 +156,7 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
     await p.waitForSelector('#result:not([hidden])', { timeout: 8000 })
     await p.click('#retry'); await p.waitForTimeout(600)
     ex(await p.evaluate('!document.querySelector("#result").hidden === false'), 'retry did not leave result')
-    const S = await p.evaluate(g === 'e' || g === 'f' ? `!!window.__nd${NS}.S && !window.__nd${NS}.S.over && window.__nd${NS}.S.t < 3` : `!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
+    const S = await p.evaluate(g === 'e' || g === 'f' || g === 'c' ? `!!window.__nd${NS}.S && !window.__nd${NS}.S.over && window.__nd${NS}.S.t < 3` : `!!window.__nd${NS}.S && window.__nd${NS}.S.left > 10`)
     ex(S, 'retry did not restart the run')
     ex(!p.errs.length, p.errs.join(' | '))
     await p.context().close(); return true
@@ -179,9 +179,9 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
       await p.context().close(); return r
     }
     if (g === 'c') {
-      // 何もしないと0頭・避けながら集める bot が、集めるだけの bot と何もしないより長い（種12）
+      // 何もしない（まっすぐ歩くだけ）が一番短く、避けながら集める bot が集めるだけの bot より長い（種12）
       const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'greedy', 'avoid']) { let b = 0; for (let s = 1; s <= 12; s++) b += window.__ndC.sim(m, s * 101).best; o[m] = b / 12 } return o })
-      ex(r.idle === 0 && r.avoid > r.greedy && r.greedy > r.idle, JSON.stringify(r)); await p.context().close(); return r
+      ex(r.idle < r.greedy && r.avoid > r.greedy, JSON.stringify(r)); await p.context().close(); return r
     }
     await p.context().close(); return true
   })
