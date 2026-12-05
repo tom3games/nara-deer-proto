@@ -36,9 +36,10 @@ for (const g of (process.argv[4] || 'abc').split('')) {
   } else {
     await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerdown',{pointerId:7,bubbles:true,cancelable:true,clientX:200,clientY:560})); p.dispatchEvent(new PointerEvent('pointermove',{pointerId:7,bubbles:true,clientX:200,clientY:515}))`)
     await sleep(1500); out.pz = await exec('return window.__ndC.world().pz')
+    await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerup',{pointerId:7,bubbles:true}))`); await exec(`window.__ndC.autoplay('avoid', 3)`); await sleep(15000); out.auto = await exec('return JSON.stringify(window.__ndC.world())')
   }
   await shot(g + '_play')
-  await exec(g === 'e' ? `window.__ndE.endNow()` : `window.__nd${NS}.S.left = 0.05`); await sleep(2500)
+  await exec(g === 'e' || g === 'c' ? `window.__nd${NS}.endNow()` : `window.__nd${NS}.S.left = 0.05`); await sleep(2500)
   out.resultShown = await exec(`return !document.getElementById('result').hidden`)
   out.fitResult = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
   await shot(g + '_result')

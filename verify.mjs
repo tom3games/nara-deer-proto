@@ -47,7 +47,7 @@ await t('静的: 後読み正規表現・絵文字・合成音が無い', () => 
 })
 await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/', 'e/', 'f/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
 
-const endNow = g => g === 'e' || g === 'f' ? `window.__nd${g.toUpperCase()}.endNow()` : `window.__nd${g.toUpperCase()}.S.left = 0.05`
+const endNow = g => g === 'e' || g === 'f' || g === 'c' ? `window.__nd${g.toUpperCase()}.endNow()` : `window.__nd${g.toUpperCase()}.S.left = 0.05`
 for (const g of ['a', 'b', 'c', 'e', 'f']) {
   if (only && only !== g) continue
   const NS = g.toUpperCase()
@@ -114,27 +114,29 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
       const n1 = await p.evaluate('window.__ndE.S.events.filter(e => e[0] === "tackle").length')
       ex(n1 > n0, 'tackle button did not tackle')
     } else if (g === 'f') {
-      // 指1本ではらう: 右で車線を変える・上で跳ぶ・下ですべる（本物のタッチ）。最初の樽より手前で済ませる
-      await p.waitForTimeout(1500)
+      // 指1本: なぞって右へ・上にはらって跳ぶ・下にはらってすべる・タップでタックル（本物のタッチ）
+      await p.waitForTimeout(1200)
       const w0 = await p.evaluate('window.__ndF.world()')
       ex(w0.v > 2, 'not running: v=' + w0.v)
-      await touchDrag(p, 150, 600, 100, 0, 120)
-      const l1 = await p.evaluate('window.__ndF.world().lane')
-      ex(l1 === w0.lane + 1, 'swipe right did not change lane: ' + w0.lane + ' -> ' + l1)
-      await p.waitForTimeout(300)
-      await touchDrag(p, 195, 600, 0, -90, 120)
+      await touchDrag(p, 120, 620, 110, 0, 250)
       const w1 = await p.evaluate('window.__ndF.world()')
-      ex(w1.st === 'jump' || w1.st === 'vault' || w1.st === 'wall' || w1.y > 0.05, 'swipe up did not jump: ' + JSON.stringify(w1))
-      await p.waitForTimeout(800)
-      await touchDrag(p, 195, 500, 0, 90, 120)
+      ex(w1.tx > w0.tx + 1.2 && w1.x > w0.x + 0.6, 'drag right did not move: ' + JSON.stringify([w0.x, w1.x, w1.tx]))
+      await touchDrag(p, 195, 600, 0, -90, 100)
       const w2 = await p.evaluate('window.__ndF.world()')
-      ex(w2.st === 'slide', 'swipe down did not slide: ' + JSON.stringify(w2))
+      ex(w2.st === 'jump' || w2.st === 'vault' || w2.st === 'wall' || w2.y > 0.05, 'flick up did not jump: ' + JSON.stringify(w2))
+      await p.waitForTimeout(800)
+      await touchDrag(p, 195, 500, 0, 90, 100)
+      const w3 = await p.evaluate('window.__ndF.world()')
+      ex(w3.st === 'slide', 'flick down did not slide: ' + JSON.stringify(w3))
+      await p.waitForTimeout(1000)
+      await touchHold(p, 200, 560, 60)
+      const tk = await p.evaluate('window.__ndF.S.events.filter(e => e[0] === "tackle").length')
+      ex(tk >= 1, 'tap did not tackle')
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)
       const z1 = await p.evaluate('window.__ndC.world().pz')
-      ex(z1 < z0 - 1.5, 'drag up did not move senbei up-screen: ' + z0 + ' -> ' + z1)
-      const dxy = await p.evaluate('window.__ndC.dropXY()'); await p.touchscreen.tap(dxy.x, dxy.y); await p.waitForTimeout(200)
+      ex(z1 < z0 - 1.5, 'drag up did not walk up-screen: ' + z0 + ' -> ' + z1)
     }
     ex(await muteOk(p), 'muteOk false after play')
     // 何もしない通し → 結果（最低の判定）
@@ -160,12 +162,16 @@ for (const g of ['a', 'b', 'c', 'e', 'f']) {
       await p.context().close(); return r
     }
     if (g === 'f') {
-      // 何もしない・技を使わずよけるだけ・人の速さで技を狙う、を種を変えて回す
-      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'run', 'trick']) { let sc = 0, c = 0; for (let s = 1; s <= 8; s++) { const x = window.__ndF.sim(m, s * 37); sc += x.score; c += x.caught ? 1 : 0 } o[m] = { score: Math.round(sc / 8), caught: c } } return o })
-      ex(r.idle.score < r.run.score && r.run.score < r.trick.score && r.idle.caught === 0, 'idle < run < trick expected ' + JSON.stringify(r))
+      // 何もしない・よけるだけ（拾わない）・拾いながらよける、を種を変えて回す
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'dodge', 'pick']) { let sc = 0, c = 0; for (let s = 1; s <= 8; s++) { const x = window.__ndF.sim(m, s * 37); sc += x.score; c += x.caught ? 1 : 0 } o[m] = { score: Math.round(sc / 8), caught: c } } return o })
+      ex(r.idle.score < r.dodge.score && r.dodge.score < r.pick.score && r.idle.caught === 0, 'idle < dodge < pick expected ' + JSON.stringify(r))
       await p.context().close(); return r
     }
-    if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); ex(r.maxLine <= 12, 'idle C line too long ' + r.maxLine); return r }
+    if (g === 'c') {
+      // 何もしないと0頭・避けながら集める bot が、集めるだけの bot と何もしないより長い（種12）
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'greedy', 'avoid']) { let b = 0; for (let s = 1; s <= 12; s++) b += window.__ndC.sim(m, s * 101).best; o[m] = b / 12 } return o })
+      ex(r.idle === 0 && r.avoid > r.greedy && r.greedy > r.idle, JSON.stringify(r)); await p.context().close(); return r
+    }
     await p.context().close(); return true
   })
   if (wk) await t(`${g} WebKit: 起動・開始・結果`, async () => {
