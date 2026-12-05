@@ -13,7 +13,7 @@ const L = {
     ready: 'まてー', tricks: { jump: ['跳', '跳んだ'], slide: ['滑', 'すべりこみ'], wall: ['壁', '壁走り'], vault: ['灯', '灯籠飛び'] }, perfect: 'ばっちり', good: 'まあまあ',
     oops: { jump: 'つまずいた', slide: '竿に頭', wall: 'ぶつかった', block: 'ぶつかった', bld: '角にぶつかった' }, oopsS: { jump: '上にはらうと跳べる', slide: '下にはらうとすべれる', wall: '端の道なら上で壁を走れる', block: '左右によける', bld: '分かれ道は左か右へ' },
     detour: '遠回りだ', thrown: { kasa: '傘を投げた', kago: 'かごを投げた', nobori: 'のぼりを倒した' },
-    h1: '上にはらって跳ぶ', h2: '下にはらってすべる', h3: '左右によける', h4: '泥棒が寄った側へ',
+    h1: '上にはらって跳ぶ', h2: '下にはらってすべる', h3: '左右によける', h4: '泥棒の足が向いた側へ',
     got: '取り返した', lost: '逃げられた', gotSub: t => `${t}秒で追いついた`, lostSub: m => `いちばん近づいたのは ${m}m`, capGot: 'せんべい、みんなで分けました', capLost: '屋根の上で1枚かじられた',
     ranks: ['せんべいは屋根の上', '見送った鹿', '食い下がった鹿', 'あと一歩の鹿', '取り返した鹿', '奈良町の韋駄天'],
     share: (r) => r.caught ? `二本足の鹿になって、せんべい泥棒を${r.time}秒で捕まえた。技${r.tricks}回` : `二本足の鹿になって、せんべい泥棒を追った。あと${r.minGap}mで逃げられた`, title: 'せんべい泥棒を追え' },
@@ -21,7 +21,7 @@ const L = {
     ready: 'HEY!', tricks: { jump: ['跳', 'Jump'], slide: ['滑', 'Slide'], wall: ['壁', 'Wall run'], vault: ['灯', 'Lantern vault'] }, perfect: 'clean', good: 'ok',
     oops: { jump: 'Tripped', slide: 'Head meets pole', wall: 'Bonk', block: 'Bonk', bld: 'Hit the corner' }, oopsS: { jump: 'swipe up to jump', slide: 'swipe down to slide', wall: 'edge lane + up = wall run', block: 'go left or right', bld: 'pick left or right' },
     detour: 'Long way round', thrown: { kasa: 'Umbrella!', kago: 'Basket!', nobori: 'Banner!' },
-    h1: 'Swipe up to jump', h2: 'Swipe down to slide', h3: 'Swipe left or right', h4: 'Follow his side',
+    h1: 'Swipe up to jump', h2: 'Swipe down to slide', h3: 'Swipe left or right', h4: 'Go where his feet point',
     got: 'Got them back', lost: 'He got away', gotSub: t => `Caught in ${t}s`, lostSub: m => `Closest: ${m}m`, capGot: 'Crackers for everyone', capLost: 'He ate one on the roof',
     ranks: ['Crackers on the roof', 'Watched him go', 'Kept up', 'So close', 'Got them back', 'Fastest hooves in Naramachi'],
     share: (r) => r.caught ? `As a two-legged Nara deer I caught the cracker thief in ${r.time}s.` : `As a two-legged Nara deer I chased the cracker thief. Missed by ${r.minGap}m.`, title: 'Catch the Cracker Thief' },
@@ -170,12 +170,36 @@ function attach(rig, bone, mesh, wx, wy, wz, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(wx, wy, wz), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)).premultiply(inv)
   m.decompose(mesh.position, mesh.quaternion, mesh.scale); b.add(mesh); return mesh
 }
+// 二本足の鹿の毛: 体は鹿色（背は濃く）・胸と腹は白・足先は黒い蹄・手先は畳んで蹄を付ける。関節の輪も同じ毛の色
+const deerBodyMat = new THREE.MeshLambertMaterial({ vertexColors: true })
+function furColors(o) {
+  const g = o.geometry.clone(), pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = o.skeleton.bones, n = pos.count
+  const col = new Float32Array(n * 3), R = rng(9), c = new THREE.Color(), base = new THREE.Color(0xa86f3a), dark = new THREE.Color(0x7c4d24), cream = new THREE.Color(0xeee2c6), hoof = new THREE.Color(0x26201c)
+  const w = (i, re) => { let t = 0; for (let k = 0; k < 4; k++) if (re.test(bones[si.getComponent(i, k)].name)) t += sw.getComponent(i, k); return t }
+  const handIdx = { l: bones.findIndex(b => b.name === 'hand_l'), r: bones.findIndex(b => b.name === 'hand_r') }
+  const inv = o.matrixWorld.clone().invert(), hp = {}
+  for (const s of ['l', 'r']) hp[s] = new THREE.Vector3().setFromMatrixPosition(bones[handIdx[s]].matrixWorld).applyMatrix4(inv)
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    // 手と指は手首に畳む（蹄を別に付ける）
+    const wl = w(i, /^(hand_l|index_0\d_l|middle_0\d_l|pinky_0\d_l|ring_0\d_l|thumb_0\d_l)/), wr = w(i, /^(hand_r|index_0\d_r|middle_0\d_r|pinky_0\d_r|ring_0\d_r|thumb_0\d_r)/)
+    if (wl > 0.5 || wr > 0.5) { const h = wl > 0.5 ? hp.l : hp.r; pos.setXYZ(i, h.x, h.y, h.z) }
+    c.copy(base)
+    if (z < -0.04 && y > 0.95) c.lerp(dark, clamp((-z - 0.04) * 6, 0, 0.8))
+    if (z > 0.03 && y > 0.92 && y < 1.45) c.lerp(cream, clamp((z - 0.03) * 12, 0, 1) * clamp(1.3 - Math.abs(x) / 0.13, 0, 1))
+    if (y < 0.55) c.lerp(dark, clamp((0.55 - y) * 2.5, 0, 0.6))
+    if (w(i, /^(foot|ball)/) > 0.4 || y < 0.12) c.copy(hoof)
+    if (w(i, /^lowerarm/) > 0.5) c.lerp(dark, 0.35)
+    const v = 0.93 + R() * 0.12; col[i * 3] = c.r * v; col[i * 3 + 1] = c.g * v; col[i * 3 + 2] = c.b * v
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); pos.needsUpdate = true; g.computeVertexNormals(); return g
+}
 function makeRig(kind) {
   const root = new THREE.Group(), obj = skClone(runG.scene); root.add(obj)
   const rig = { root, obj, bones: {}, kind, acts: {}, cur: {}, mixer: new THREE.AnimationMixer(obj) }
   obj.traverse(o => {
     if (o.isBone) rig.bones[o.name] = o
-    if (o.isMesh) { o.frustumCulled = false; const main = /Main/.test(o.material.name); o.material = new THREE.MeshLambertMaterial({ color: kind === 'deer' ? (main ? 0xa8713c : 0x8a5a2c) : (main ? 0x2c3140 : 0x1c2028) }) }
+    if (o.isMesh) { o.frustumCulled = false; const main = /Main/.test(o.material.name); if (kind === 'deer') { o.geometry = furColors(o); o.material = deerBodyMat } else o.material = new THREE.MeshLambertMaterial({ color: main ? 0x2c3140 : 0x1c2028 }) }
   })
   obj.updateMatrixWorld(true)
   const hy = new THREE.Vector3().setFromMatrixPosition(rig.bones.Head.matrixWorld).y
@@ -184,19 +208,19 @@ function makeRig(kind) {
     const g = new THREE.Group(); g.add(h); h.position.set(0, -0.02, 0.0)
     attach(rig, 'Head', g, 0, hy + 0.1, 0.03, -0.25, 0, 0)
     // 白いお尻と短い尻尾
-    const rump = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 8), M.white); rump.scale.set(1.2, 1.0, 0.32)
+    const rump = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 8), M.white); rump.scale.set(1.05, 0.9, 0.24)
     attach(rig, 'pelvis', rump, 0, 0.97, -0.13)
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.014, 4, 20, Math.PI), M.dark); attach(rig, 'pelvis', rim, 0, 0.965, -0.135)
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 4, 20, Math.PI), M.dark); attach(rig, 'pelvis', rim, 0, 0.962, -0.125)
     const tail = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.15, 6), lam(0x5a3a1e)); attach(rig, 'pelvis', tail, 0, 1.03, -0.16, -2.5, 0, 0)
-    // 蹄（手先と足先を黒く）
+    // 前足の蹄（前腕の向きに、先が二つに割れた黒い蹄）
     for (const s of ['l', 'r']) {
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M.dark); hand.scale.set(1, 1.3, 1)
-      const hp = new THREE.Vector3().setFromMatrixPosition(rig.bones['hand_' + s].matrixWorld); attach(rig, 'hand_' + s, hand, hp.x + (s === 'l' ? 0.07 : -0.07), hp.y, hp.z)
-      const fp = new THREE.Vector3().setFromMatrixPosition(rig.bones['foot_' + s].matrixWorld)
-      const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.2), M.dark); attach(rig, 'foot_' + s, hoof, fp.x, 0.045, fp.z + 0.07)
+      const hp = new THREE.Vector3().setFromMatrixPosition(rig.bones['hand_' + s].matrixWorld), lp = new THREE.Vector3().setFromMatrixPosition(rig.bones['lowerarm_' + s].matrixWorld)
+      const dir = hp.clone().sub(lp).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir), e = new THREE.Euler().setFromQuaternion(q)
+      const hf = new THREE.Group()
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.06, 10).translate(0, 0.0, 0), lam(0x7c4d24)); hf.add(cuff)
+      for (const t of [-1, 1]) { const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.1, 6).translate(0, 0.07, 0), M.dark); toe.position.x = t * 0.02; toe.rotation.z = -t * 0.08; hf.add(toe) }
+      attach(rig, 'hand_' + s, hf, hp.x, hp.y, hp.z, e.x, e.y, e.z)
     }
-    // 胸と腹の白
-    const bib = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), lam(0xe9dcc4)); bib.scale.set(1.1, 1.4, 0.5); attach(rig, 'spine_03', bib, 0, 1.34, 0.1)
   } else {
     // 唐草の頭巾（鼻の下で結ぶ）と、抱えた鹿せんべいの束、背中の風呂敷包み
     const hood = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), M.cloth); hood.scale.set(1.08, 1.12, 1.12)
@@ -256,7 +280,7 @@ function turnBone(b, axis, ang) { b.parent.updateWorldMatrix(true, false); b.par
 
 // ---- 音 ----
 Snd.def({
-  hoof: ['../snd/f_hoof1.mp3', '../snd/f_hoof2.mp3', '../snd/f_hoof3.mp3', '../snd/f_hoof4.mp3'], land: '../snd/f_land.mp3', slide: '../snd/f_slide.mp3', fall: '../snd/f_fall.mp3', paper: '../snd/f_paper.mp3',
+  hoof: ['../snd/f_hoof1.mp3', '../snd/f_hoof2.mp3', '../snd/f_hoof3.mp3', '../snd/f_hoof4.mp3', '../snd/f_hoof5.mp3'], land: '../snd/f_land.mp3', slide: '../snd/f_slide.mp3', fall: '../snd/f_fall.mp3', paper: '../snd/f_paper.mp3',
   leap: ['../snd/e_leap1.mp3', '../snd/e_leap2.mp3'], bonk: '../snd/e_bonk.mp3', crunch: ['../snd/e_crunch1.mp3', '../snd/e_crunch2.mp3', '../snd/e_crunch3.mp3'], win: '../snd/f_win.mp3', lose: '../snd/f_lose.mp3',
 })
 const sfx = (n, o) => { if (S && !S.sim) Snd.play(n, o) }
@@ -267,7 +291,7 @@ const CH = 20, NCH = 46, GOAL_CH = 43, LW = 2
 const S_GOAL = GOAL_CH * CH + 6
 const GO_T = 1.3
 // 難しさ（検査の時は __ndF.tune で変えて回す）
-const TUNE = { thV: 11.15, panic: 0.7, gain: 1, tau: 1.5, stV: 5.5, stT: 0.5, rec: 2.4, rub: 0.1, rubAt: 12, good: 0.8, early: 3 }
+const TUNE = { thV: 11.15, panic: 0.7, gain: 1, tau: 1.5, stV: 5.5, stT: 0.5, rec: 2.4, rub: 0.1, rubAt: 12, good: 0.8, early: 3, pw: 1, late: 0, combo: 0, detour: 0.7, reach: 4.6, keep: 0, jh: 1, sl: 1 }
 let S = null
 function genCourse(R) {
   const ch = [{ type: 'start' }, { type: 'machi' }]
@@ -522,14 +546,14 @@ function act(dir) {
     const nx = nextIn(y.s, y.lane, 1.25 * Math.max(8, y.v))
     if (Math.abs(y.lane) === 1 && nx && (nx.kind === 'cart' || nx.kind === 'tourist') && wallSide(y.s + 4)) { y.st = 'wall'; y.air = { t: 0, dur: 1.0, h: 1.35, kind: 'wall' }; sfx('leap', { vol: 0.6 }); return }
     const vault = nx && nx.kind === 'lantern'
-    y.air = vault ? { t: 0, dur: 0.72, h: 2.0, kind: 'vault' } : { t: 0, dur: 0.62, h: 1.5, kind: 'jump' }; y.st = vault ? 'vault' : 'jump'
+    y.air = vault ? { t: 0, dur: 0.72, h: 2.0 * TUNE.jh, kind: 'vault' } : { t: 0, dur: 0.62, h: 1.5 * TUNE.jh, kind: 'jump' }; y.st = vault ? 'vault' : 'jump'
     sfx('leap', { vol: 0.5 }); return
   }
-  if (dir === 'down') { y.st = 'slide'; y.air = null; y.slideT = 0; y.slideDur = 0.8; sfx('slide', { vol: 0.7 }) }
+  if (dir === 'down') { y.st = 'slide'; y.air = null; y.slideT = 0; y.slideDur = 0.8 * TUNE.sl; sfx('slide', { vol: 0.7 }) }
 }
 function nextIn(s, lane, range) { for (const it of allItems()) { if (it.s <= s + 0.3) continue; if (it.s > s + range) break; if (it.lane === 9 || it.lane === lane) return it } return null }
 function allItems() { return S.course.items }
-function canPounce(r = 4.6) { return !forkAt(S.th.s + 3) && !forkAt(S.th.s - 2) && S.gap < r && S.th.st !== 'roof' && S.th.climb < 0.45 && Math.abs(S.th.x - S.you.x) < 2.8 && S.t > GO_T + 2 }
+function canPounce(r = TUNE.reach) { return !forkAt(S.th.s + 3) && !forkAt(S.th.s - 2) && S.gap < r && S.th.st !== 'roof' && S.th.climb < 0.45 && Math.abs(S.th.x - S.you.x) < 2.8 && S.t > GO_T + 2 }
 function pounce() {
   const y = S.you; S.caught = true; S.catchT = S.t; y.st = 'pounce'; y.air = { t: 0, dur: 0.6, h: 1.1, kind: 'pounce' }
   S.events.push(['catch', +S.t.toFixed(2)]); S.endAt = S.t + (S.sim ? 0.1 : 5.2)
@@ -547,7 +571,7 @@ function update(dt0) {
   const y = S.you, th = S.th, go = S.t >= GO_T
   // 泥棒
   if (th.st === 'run') {
-    const panic = S.gap < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - th.s / (S_GOAL * 0.75)) : 0
+    const panic = (S.gap < 7 ? TUNE.panic + TUNE.early * Math.max(0, 1 - th.s / (S_GOAL * 0.75)) : 0) + TUNE.late * th.s / S_GOAL + TUNE.combo * Math.max(0, S.you.combo - 2)
     const tgt = go ? TUNE.thV + panic - TUNE.rub * Math.max(0, S.gap - TUNE.rubAt) - (th.throwing > 0 ? 1.6 : 0) : (S.t > 0.5 ? 6 : 0)
     th.v += (tgt - th.v) * Math.min(1, dt * 3); th.s += th.v * dt
     thiefThink(dt)
@@ -568,7 +592,7 @@ function update(dt0) {
     } else if (th.st === 'roof') { y.v = S.gap > 4.5 ? Math.min(9, y.v + 6 * dt) : Math.max(0, y.v - 14 * dt) }
     y.boost *= Math.exp(-dt / TUNE.tau)
     let v = y.v; const fk = forkAt(y.s)
-    if (fk && Math.sign(y.x) !== fk.side) { v *= 0.7; if (!y.wrong) { y.wrong = true; if (!S.sim) oops(T('detour')) } } else if (!fk) y.wrong = false
+    if (fk && Math.sign(y.x) !== fk.side) { v *= TUNE.detour; if (!y.wrong) { y.wrong = true; if (!S.sim) oops(T('detour')) } } else if (!fk) y.wrong = false
     y.s += v * dt
     if (th.st !== 'run' && y.s > th.s - 2.4) { y.s = th.s - 2.4; y.v = Math.min(y.v, 2) }
     // 追い越さない（すぐ後ろでは泥棒が踏ん張る）
@@ -619,7 +643,7 @@ function cross(it) {
   else if (need === 'wall' || need === 'block') ok = y.st === 'wall' && y.y > 0.9
   if (!ok) { stumble(need, it); return }
   const kind = y.air ? (y.air.kind === 'wall' ? 'wall' : y.air.kind === 'vault' ? 'vault' : 'jump') : 'slide'
-  const perfect = Math.abs(f - 0.5) < (kind === 'wall' ? 0.25 : 0.18)
+  const perfect = Math.abs(f - 0.5) < (kind === 'wall' ? 0.25 : 0.18) * TUNE.pw
   y.combo = Math.min(5, y.combo + 1)
   const gain = (kind === 'wall' ? 2.6 : kind === 'vault' ? 2.2 : 1.8) * (perfect ? 1 : TUNE.good) * (1 + 0.08 * (y.combo - 1)) * TUNE.gain
   y.boost = Math.min(5, y.boost + gain); S.tricks[kind]++; if (perfect) S.perfect++
@@ -630,7 +654,7 @@ function cross(it) {
 }
 function stumble(why, it) {
   const y = S.you; if (y.st === 'stumble') return
-  y.st = 'stumble'; y.stT = TUNE.stT; y.air = null; y.y = 0; y.boost = 0; y.combo = 0; y.stumbles++
+  y.st = 'stumble'; y.stT = TUNE.stT; y.air = null; y.y = 0; y.boost *= TUNE.keep; y.combo = 0; y.stumbles++
   S.events.push(['oops', +S.t.toFixed(2), why, it ? it.kind : ''])
   if (!S.sim) { sfx('bonk', { vol: 0.8 }); oops(L[lang].oops[why] || L[lang].oops.block, S.you.stumbles <= 3 ? L[lang].oopsS[why] : ''); S.shake = 0.5; puff(y.x, 0, -y.s, 8) }
   if (it && it.kind === 'tourist' && it.acts && it.acts.Hit) { it.acts.Idle.fadeOut(0.1); it.acts.Hit.reset().fadeIn(0.1).play() }
@@ -641,11 +665,14 @@ function thiefThink(dt) {
   // 分かれ道: 3秒前ごろに見る（フェイントあり）→ 14m 手前で寄る
   const fk = S.course.forks.find(k => th.s > k.s0 - 40 && th.s < k.s1)
   th.look *= Math.exp(-dt * 3)
+  th.turn = th.turn || 0; if (!fk) th.turn *= Math.exp(-dt * 4)
   if (fk) {
     const d = fk.s0 - th.s
-    if (d > 22 && d < 34) th.look = (fk.feint ? -fk.side : fk.side) * 0.9
-    else if (d > 14 && d < 20) th.look = fk.side * 0.9
-    if (d < 14) { th.lane = fk.side; if (!fk.cued) { fk.cued = S.t; S.events.push(['cue', +S.t.toFixed(2), fk.side]) } }
+    // 足と体は30m手前から本当の側へ向く（うそをつかない）。首はフェイントで反対をちらっと見ることがある（短い）。本当の側は長く見る
+    if (d < 30) { th.turn += (fk.side - th.turn) * Math.min(1, dt * 3); if (!fk.cued) { fk.cued = S.t; S.events.push(['cue', +S.t.toFixed(2), fk.side]) } }
+    if (fk.feint && d > 25 && d < 28.5) th.look = -fk.side * 0.9
+    else if (d > 9 && d < 21) th.look = fk.side * 0.9
+    if (d < 6) th.lane = fk.side
   } else {
     // 次の列を見て、通れる車線へ（樽なら跳ぶので気にしない）
     const nx = S.course.items.find(it => it.s > th.s + 2 && it.s < th.s + 14 && (it.lane === th.lane) && (it.kind === 'cart' || it.kind === 'tourist'))
@@ -693,7 +720,7 @@ function end() {
   S.result = r; window.__ndFResult = r
   if (S.sim) return
   if (!S.photo) { try { stage.render(); S.photo = renderer.domElement.toDataURL('image/jpeg', 0.82) } catch (e) {} }
-  for (const id of ['#gap', '#rope', '#pad', '#pounce', '#hint']) $(id).hidden = true
+  for (const id of ['#gap', '#rope', '#pad', '#pounce', '#hint', '#thmark']) $(id).hidden = true
   fillResult(); makeShare()
   setTimeout(() => { show('result'); $('#topbtn').hidden = false }, 200)
 }
@@ -768,7 +795,7 @@ function render() {
     if (upper !== thief.cur.u) { if (thief.cur.u) thief.acts[thief.cur.u].fadeOut(0.12); if (upper) { const u = thief.acts[upper]; u.reset().fadeIn(0.12).play(); u.timeScale = upper === 'throwU' ? 1.6 : 1.4 } thief.cur.u = upper }
     // 走りの下半身と上半身で別の動きを流す（全身のアニメに変わったら上半身は止める）
     const faceBack = th.st === 'roof' || th.throwing > 0
-    th.yaw += ((faceBack ? 0 : Math.PI) - th.yaw) * Math.min(1, rdt * (th.throwing > 0 ? 8 : 4))
+    th.yaw += ((faceBack ? 0 : Math.PI - (th.turn || 0) * 0.45) - th.yaw) * Math.min(1, rdt * (th.throwing > 0 ? 8 : 4))
     thief.root.rotation.set(0, th.yaw, th.st === 'run' ? (th.lane * LW - th.x) * -0.08 : 0)
     thief.mixer.update(adt)
     thief.obj.updateMatrixWorld(true)
@@ -802,15 +829,15 @@ function render() {
     if (S.preview) { cx = -0.1; cy = 1.0; cz = -y.s - 10.5; lx = -0.05; ly = 1.75; lz = -y.s - 1 }
     if (endCam > 0) {
       // 取り返した: 泥棒の前から振り返って撮る／逃げられた: 鹿の横から屋根を見上げる
-      const ex = S.caught ? clamp(-th.x * 0.4, -1.8, 1.8) : clamp(y.x - 1.1, -2.6, 2.6), ey = S.caught ? 1.9 : 0.45, ez = S.caught ? -th.s - 4.6 : -y.s + 3.4
+      const ex = S.caught ? clamp(-th.x * 0.4, -1.8, 1.8) : clamp(y.x - 0.9, -2.6, 2.6), ey = S.caught ? 1.9 : 0.9, ez = S.caught ? -th.s - 4.6 : -y.s + 2.4
       cx += (ex - cx) * endCam; cy += (ey - cy) * endCam; cz += (ez - cz) * endCam
-      const tlx = S.caught ? th.x * 0.6 : th.x * 0.7 + y.x * 0.3, tly = S.caught ? 0.9 : 2.5, tlz = S.caught ? -th.s + 1.0 : -th.s
+      const tlx = S.caught ? th.x * 0.6 : th.x * 0.85 + y.x * 0.15, tly = S.caught ? 0.9 : th.y + 0.9, tlz = S.caught ? -th.s + 1.0 : -th.s
       lx += (tlx - lx) * endCam; ly += (tly - ly) * endCam; lz += (tlz - lz) * endCam
     }
     if (window.__ndF && window.__ndF.cam) { const c = window.__ndF.cam(y, th); cx = c[0]; cy = c[1]; cz = c[2]; lx = c[3]; ly = c[4]; lz = c[5] }
     camera.position.set(cx, cy, cz); camera.lookAt(lx, ly, lz)
     camera.rotation.z += y.st === 'wall' ? Math.sign(y.lane) * 0.1 : 0
-    const fov = S.preview ? 36 : 66 + 18 * k - 10 * (S.punch || 0) - (S.caught ? 8 : 14) * endCam
+    const fov = S.preview ? 36 : 66 + 18 * k - 10 * (S.punch || 0) - (S.caught ? 8 : 30) * endCam
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix() }
     pagoda.position.set(70, -6, -y.s - 330)
     Snd.ctx && Snd.loops.wind && Snd.loops.wind.g && Snd.loops.wind.g.gain.setTargetAtTime(S.preview || S.over ? 0.0001 : 0.05 + 0.4 * k, Snd.ctx.currentTime, 0.2)
@@ -839,7 +866,11 @@ function drawUI() {
   $('#gap').classList.toggle('near', g < 6)
   const W = Math.min(innerWidth * 0.62, 260) - 14
   $('#rme').style.left = (clamp(y.s / S_GOAL, 0, 1) * W) + 'px'; $('#rth').style.left = (clamp(S.th.s / S_GOAL, 0, 1) * W) + 'px'
-  const pz = $('#pounce'), can = canPounce(3.8) && !S.caught
+  // 遠くの泥棒の目印（頭の上の小さな金の印）
+  const mk = $('#thmark'), mp = project(camera, stage.cv, S.th.x, S.th.y + 2.15, -S.th.s)
+  const showMk = g > 14 && S.th.st === 'run' && mp.y > 120 && mp.y < innerHeight - 60
+  mk.hidden = !showMk; if (showMk) { mk.style.left = mp.x + 'px'; mk.style.top = mp.y + 'px' }
+  const pz = $('#pounce'), can = canPounce(TUNE.reach - 0.8) && !S.caught
   if (can) { const p = project(camera, stage.cv, S.th.x, S.th.y + 1.1, -S.th.s); pz.hidden = false; pz.style.left = p.x + 'px'; pz.style.top = p.y + 'px' } else pz.hidden = true
   // 最初の3つの障害の前だけ、はらう向きを出す
   const tut = S.course.tut, nx = tut.find(it => it.s > y.s && it.s - y.s < 22)
@@ -858,7 +889,7 @@ start(5, { preview: true }); show('title'); hideLoad()
 // noread: 技は使うが分かれ道を読まない／novice: 初めての人（遅い・ずれが大きい・壁走りを知らない時がある・読み違い）
 function makeBot(mode, seed) {
   const R = rng(seed * 7 + 3), plan = new Set(), pend = []
-  const cfg = { trick: { rt: [0.4, 0.7], sd: 0.13, wall: 1, read: 0.92 }, noread: { rt: [0.4, 0.7], sd: 0.13, wall: 1, read: 0 }, novice: { rt: [0.5, 0.9], sd: 0.18, wall: 0.4, read: 0.75, miss: 0.08 }, run: { rt: [0.4, 0.7], sd: 0.13, wall: 0, read: 0.92, notrick: 1 } }[mode] || {}
+  const cfg = { trick: { rt: [0.4, 0.7], sd: 0.13, wall: 1, read: 0.92 }, noread: { rt: [0.4, 0.7], sd: 0.13, wall: 1, read: 0 }, novice: { rt: [0.5, 0.9], sd: 0.16, wall: 0.5, read: 0.8, miss: 0.05 }, run: { rt: [0.4, 0.7], sd: 0.13, wall: 0, read: 0.92, notrick: 1 } }[mode] || {}
   let want = 0, wantAt = 0, laneT = 0, next = 0, lastRowS = -1
   const lq = []
   const gauss = () => (R() + R() + R() - 1.5) * 1.15
@@ -872,14 +903,14 @@ function makeBot(mode, seed) {
     if (S.t >= wantAt && y.lane !== want && S.t >= laneT && y.st !== 'stumble') { act(want > y.lane ? 'right' : 'left'); laneT = S.t + 0.13 }
     // はらう: 障害までの時間が狙いになったら
     for (let j = pend.length - 1; j >= 0; j--) { const p = pend[j]; if (S.t < p.at) continue; const tau = (p.it.s - y.s) / v; if (tau <= p.tau) { pend.splice(j, 1); act(p.dir) } else if (p.it.s < y.s) pend.splice(j, 1) }
-    if (canPounce(3.8) && !plan.has('p')) { plan.add('p'); pend.push({ it: { s: 1e9 }, tau: 1e12, dir: 'up', at: S.t + rt() }); const t0 = S.t; plan.pt = t0 }
+    if (canPounce(TUNE.reach - 0.8) && !plan.has('p')) { plan.add('p'); pend.push({ it: { s: 1e9 }, tau: 1e12, dir: 'up', at: S.t + rt() }); const t0 = S.t; plan.pt = t0 }
     if (plan.has('p') && S.t - plan.pt > 1.5) plan.delete('p')
     if (S.t < next) return
     next = S.t + 0.1
     // 分かれ道
     for (const k of S.course.forks) {
       if (plan.has(k) || k.s0 < y.s) continue
-      if (cfg.read && k.cued && S.gap < 45 && S.t > k.cued + 0.05) { plan.add(k); setLane(R() < cfg.read ? k.side : -k.side, S.t + rt()) }
+      if (cfg.read && k.cued && S.gap < 45 && S.t > k.cued + 0.05) { plan.add(k); setLane(R() < cfg.read ? k.side : (k.feint ? -k.side : (R() < 0.5 ? k.side : -k.side)), S.t + rt()) }
       else if (k.s0 - y.s < (cfg.read ? 14 : 28)) { plan.add(k); setLane(y.lane === 0 ? (R() < 0.5 ? -1 : 1) : y.lane, S.t + rt()) }
     }
     // 列を見て決める
