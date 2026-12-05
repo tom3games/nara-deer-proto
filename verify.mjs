@@ -97,16 +97,22 @@ for (const g of ['a', 'b', 'c', 'e']) {
       }
       ex(got >= 1, 'no bow matched by real touch')
     } else if (g === 'e') {
-      // 押したまま右へなぞる → 走って右へ寄る。離すと止まる（指1本）
+      // スティックを右上へ倒す → 走って右へ寄る。離すと止まる。タックルのボタンで体当たりが出る
       await p.waitForTimeout(1200)
       const w0 = await p.evaluate('window.__ndE.world()')
-      await touchDrag(p, 195, 560, 70, 0, 900)
+      await touchDrag(p, 120, 600, 35, -45, 900)
       const w1 = await p.evaluate('window.__ndE.world()')
       ex(w1.dx > w0.dx + 0.8, 'drag right did not move deer right: ' + w0.dx + ' -> ' + w1.dx)
       ex(w1.dz < w0.dz - 1.5, 'holding did not run forward: ' + w0.dz + ' -> ' + w1.dz)
       await p.waitForTimeout(500)
       const v = await p.evaluate('window.__ndE.world().v')
       ex(v < 0.3, 'release did not stop: v=' + v)
+      const tb = await p.evaluate(() => { const r = document.querySelector('#tkb').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, vis: r.width > 40 && r.bottom <= innerHeight && r.right <= innerWidth } })
+      ex(tb.vis, 'tackle button not on screen')
+      const n0 = await p.evaluate('window.__ndE.S.events.filter(e => e[0] === "tackle").length')
+      await p.touchscreen.tap(tb.x, tb.y); await p.waitForTimeout(300)
+      const n1 = await p.evaluate('window.__ndE.S.events.filter(e => e[0] === "tackle").length')
+      ex(n1 > n0, 'tackle button did not tackle')
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)

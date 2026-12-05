@@ -8,13 +8,13 @@ guards()
 
 // ---- 文言 ----
 const L = {
-  ja: { sub: '奈良の鹿になって', name: 'せんべい<br>争奪', k1: '押す', v1: '走る（離すと止まる）', k2: 'なぞる', v2: '押したまま左右に寄る', k4: 'はらう', v4: 'すばやく横にはらうとタックル', k3: '取る', v3: '落ちてきた所に口を出す。<br>浮いている時は鼻で弾く', start: 'はじめる', credit: '鹿・人・車の3D: Quaternius / Kenney（CC0）。音: Wikimedia Commons ほか（CC0・PD）', eaten: 'あなた', ran: 'のこり', mai: '枚', caution: '奈良の道では、鹿の飛び出しにご注意を。', retry: 'もう一回', back: '試作の一覧へ', loading: 'せんべいが転がっていく',
-    hint1: '押している間だけ走る<br>押したまま左右になぞる', got: 'パリッ', drop: 'あっ', bump: '鼻で弾いた', tackle: 'タックル', tackled: 'ぶつかられた', dodge: 'ひょいっ', hint2: 'すばやく横にはらうとタックル',
+  ja: { sub: '奈良の鹿になって', name: 'せんべい<br>争奪', k1: 'スティック', v1: '上で走る・左右で寄る', k4: 'タックル', v4: '右下のボタンで体当たり', tkb: 'タックル', k3: '取る', v3: '落ちてきた所に口を出す。<br>浮いている時は鼻で弾く', start: 'はじめる', credit: '鹿・人・車の3D: Quaternius / Kenney（CC0）。音: Wikimedia Commons ほか（CC0・PD）', eaten: 'あなた', ran: 'のこり', mai: '枚', caution: '奈良の道では、鹿の飛び出しにご注意を。', retry: 'もう一回', back: '試作の一覧へ', loading: 'せんべいが転がっていく',
+    hint1: 'スティックを上へ倒して走る<br>左右で寄る', got: 'パリッ', drop: 'あっ', bump: '鼻で弾いた', tackle: 'タックル', tackled: 'ぶつかられた', dodge: 'ひょいっ', hint2: 'タックルボタンで横の鹿に体当たり',
     crush: '粉々', crushS: '車にひかれた', gutter: '溝に落ちた', far: '見失った', honk: 'プーッ', flip: 'ひっくり返った', rtitle: 'あなたが取ったせんべい', wait: 'まって', go: 'わたれ',
     who: { boss: 'オス', kid: '子鹿', sly: 'ずる', you: 'あなた' }, took: n => `${n}に取られた`, tally: '取られた内訳', none: 'だれも取れなかった',
     ranks: ['ぜんぶ取られた', 'ひと口だけ', 'なかなかの鹿', '参道の顔役', '奈良いちばんの食いしん坊'], cap: '奈良の道で', share: (n, t) => `奈良の鹿になって、せんべい争奪で${t}枚中${n}枚取った` },
-  en: { sub: 'You are a Nara deer', name: 'Cracker<br>Scramble', k1: 'Hold', v1: 'Run (let go to stop)', k2: 'Drag', v2: 'Steer while holding', k4: 'Flick', v4: 'Flick sideways to tackle', k3: 'Catch', v3: 'Bite as it lands.<br>Mid-air, you nose it away.', start: 'Start', credit: '3D: Quaternius / Kenney (CC0). Sounds: Wikimedia Commons etc. (CC0/PD)', eaten: 'You', ran: 'Left', mai: '', caution: 'In Nara, watch out for deer on the road.', retry: 'Again', back: 'All prototypes', loading: 'A cracker is rolling away',
-    hint1: 'Hold to run<br>Drag to steer', got: 'Crunch', drop: 'Oops', bump: 'Nosed it away', tackle: 'TACKLE', tackled: 'Tackled', dodge: 'Dodged', hint2: 'Flick sideways to tackle',
+  en: { sub: 'You are a Nara deer', name: 'Cracker<br>Scramble', k1: 'Stick', v1: 'Up to run, sideways to steer', k4: 'Tackle', v4: 'Bottom-right button shoves a rival', tkb: 'TACKLE', k3: 'Catch', v3: 'Bite as it lands.<br>Mid-air, you nose it away.', start: 'Start', credit: '3D: Quaternius / Kenney (CC0). Sounds: Wikimedia Commons etc. (CC0/PD)', eaten: 'You', ran: 'Left', mai: '', caution: 'In Nara, watch out for deer on the road.', retry: 'Again', back: 'All prototypes', loading: 'A cracker is rolling away',
+    hint1: 'Push the stick up to run<br>Sideways to steer', got: 'Crunch', drop: 'Oops', bump: 'Nosed it away', tackle: 'TACKLE', tackled: 'Tackled', dodge: 'Dodged', hint2: 'Tap TACKLE to shove a rival',
     crush: 'Crushed', crushS: 'run over by a car', gutter: 'Into the gutter', far: 'Lost it', honk: 'HONK', flip: 'Flipped over', rtitle: 'Crackers you got', wait: 'WAIT', go: 'GO',
     who: { boss: 'Stag', kid: 'Fawn', sly: 'Sly', you: 'You' }, took: n => `${n} got it`, tally: 'Taken by', none: 'Nobody got it',
     ranks: ['All taken', 'One bite', 'Decent deer', 'Boss of the path', 'Hungriest deer in Nara'], cap: 'on a Nara street', share: (n, t) => `I was a Nara deer and got ${n} of ${t} crackers in Cracker Scramble.` },
@@ -341,9 +341,9 @@ function start(seed, opt = {}) {
   if (opt.preview) { S.preview = true; for (const c of S.chunks) if (c.z0 > -160) build(c); return }
   if (!S.sim) {
     Snd.init(); Snd.loop('amb', '../snd/birds.mp3', 0.22); Snd.loop('city', '../snd/e_city.mp3', 0.16)
-    show('none'); for (const id of ['#hud', '#pad']) $(id).hidden = false; $('#topbtn').hidden = true
+    show('none'); for (const id of ['#hud', '#pad', '#tkb']) $(id).hidden = false; $('#topbtn').hidden = true
     $('#hEat').textContent = '0'; $('#hDist').textContent = ROUNDS
-    hint(T('hint1')); $('#finger').hidden = false; S.hint1 = 5
+    hint(T('hint1')); S.hint1 = 5
     for (const r of S.rivals) { const e = document.createElement('div'); e.className = 'rtag'; e.textContent = L[lang].who[r.id]; e.dataset.id = r.id; $('#app').appendChild(e); r.tag = e }
   }
 }
@@ -354,7 +354,7 @@ function end() {
   S.result = { you: S.taken.you, taken: { ...S.taken }, rounds: ROUNDS, log: S.log.slice(), t: Math.round(S.t) }
   window.__ndEResult = S.result
   if (S.sim) return
-  for (const id of ['#hud', '#pad', '#sig', '#tag', '#finger']) $(id).hidden = true
+  for (const id of ['#hud', '#pad', '#sig', '#tag', '#finger', '#tkb', '#stick']) $(id).hidden = true; fp = null
   for (const e of document.querySelectorAll('.rtag')) e.hidden = true
   hint(''); fillResult(); makeShare()
   setTimeout(() => { show('result'); $('#topbtn').hidden = false }, 300)
@@ -391,23 +391,39 @@ $('#share').addEventListener('click', async () => {
   window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank')
 })
 
-// ---- 入力（指1本: 押している間だけ走る・押したまま左右になぞる） ----
-const pad = $('#pad'); let fp = null
+// ---- 入力: 触った所に出るスティック（上で走る・左右で寄る）とタックルのボタン ----
+// 2026-12-05 本人「スティックで移動して。タックルはボタンで」
+const pad = $('#pad'), stickEl = $('#stick'), knob = stickEl.querySelector('i'), tkb = $('#tkb'); let fp = null
+const STICK_R = 50
+function stickSet(dx, dy) {
+  const L = Math.hypot(dx, dy), k = L > STICK_R ? STICK_R / L : 1; dx *= k; dy *= k
+  knob.style.transform = `translate(${dx}px,${dy}px)`
+  if (!S) return
+  S.stickX = dx / STICK_R
+  const up = clamp(-dy / STICK_R, 0, 1)
+  S.runAmt = up < 0.18 ? 0 : 0.35 + 0.65 * (up - 0.18) / 0.82
+  S.hold = S.runAmt > 0
+  S.steerX = clamp(S.you.x + S.stickX * 2.6, -3.3, 3.3)
+}
 pad.addEventListener('pointerdown', e => {
   if (!S || S.over || fp) return; e.preventDefault()
-  fp = { id: e.pointerId, x0: e.clientX, s0: S.steerX }; try { pad.setPointerCapture(e.pointerId) } catch (er) {}
-  S.hold = true; if (S.hint1 > 0) S.hint1 = Math.min(S.hint1, 1.5)
+  fp = { id: e.pointerId, x0: e.clientX, y0: e.clientY }; try { pad.setPointerCapture(e.pointerId) } catch (er) {}
+  stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickEl.hidden = false; stickSet(0, 0)
+  if (S.hint1 > 0) S.hint1 = Math.min(S.hint1, 1.5)
 })
-pad.addEventListener('pointermove', e => {
-  if (!fp || e.pointerId !== fp.id || !S) return
-  S.steerX = clamp(fp.s0 + (e.clientX - fp.x0) * 11 / Math.max(320, innerWidth), -3.3, 3.3)
-  // すばやく横にはらう（120ms で画面幅の12%以上）とタックル
-  const now = performance.now(); fp.h = (fp.h || []).filter(q => now - q[0] < 120); fp.h.push([now, e.clientX])
-  const dx = e.clientX - fp.h[0][1]
-  if (Math.abs(dx) > innerWidth * 0.12) { tackle(S.you, Math.sign(dx)); fp.h = [] }
-})
-function padUp(e) { if (!fp || e.pointerId !== fp.id) return; fp = null; if (S) S.hold = false }
+pad.addEventListener('pointermove', e => { if (!fp || e.pointerId !== fp.id || !S) return; stickSet(e.clientX - fp.x0, e.clientY - fp.y0) })
+function padUp(e) { if (!fp || e.pointerId !== fp.id) return; fp = null; stickEl.hidden = true; if (S) { S.hold = false; S.runAmt = 0; S.stickX = 0; S.steerX = S.you.x } }
 pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp); pad.addEventListener('lostpointercapture', padUp)
+// スティックを倒している間は、寄る先を毎コマ自分の位置から決め直す（倒しっぱなしで寄り続ける）
+function stickTick() { if (S && fp && S.stickX) S.steerX = clamp(S.you.x + S.stickX * 2.6, -3.3, 3.3) }
+// タックル: スティックを横に倒していればその向き。倒していなければ一番近い横の鹿の方へ
+function tackleBtn() {
+  if (!S || S.over) return
+  const you = S.you; let dir = Math.abs(S.stickX || 0) > 0.2 ? Math.sign(S.stickX) : 0
+  if (!dir) { let best = 1e9; for (const r of S.rivals) { const d = Math.hypot(r.x - you.x, r.z - you.z); if (d < best && Math.abs(r.z - you.z) < 2) { best = d; dir = Math.sign(r.x - you.x) || 1 } } }
+  if (tackle(you, dir || 1)) { tkb.classList.add('on'); setTimeout(() => tkb.classList.remove('on'), 120) }
+}
+tkb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tackleBtn() })
 
 // ---- 進める ----
 function nextCross(z) { for (let i = Math.max(0, Math.floor(-z / CH) - 1); i < Math.floor(-z / CH) + 4; i++) { ensure(i); const c = S.chunks[i]; if (c.cross && c.cross.zFar < z) return c.cross } return null }
@@ -416,9 +432,10 @@ function update(dt) {
   if (!S || S.over || S.preview) return
   S.t += dt
   if (S.bot) S.bot(dt)
+  stickTick()
   const you = S.you, di = Math.floor(-you.z / CH)
   ensure(di + 9)
-  if (!S.sim) for (const c of S.chunks) { const near = c.z0 > you.z - 160 && c.z0 - CH < you.z + 30; if (near && !c.built) build(c); else if (!near && c.built) unbuild(c) }
+  if (!S.sim) for (const c of S.chunks) { const near = c.z0 > you.z - 160 && c.z0 - CH < Math.max(you.z, S.camz == null ? you.z : S.camz) + 30; if (near && !c.built) build(c); else if (!near && c.built) unbuild(c) }
   if (!S.s && S.nextAt > 0 && S.t >= S.nextAt && !S.endAt) { S.nextAt = 0; startRound() }
   if (S.endAt && S.t >= S.endAt) { end(); return }
   for (let i = Math.max(0, di - 2); i < di + 8; i++) { const c = S.chunks[i]; if (c && c.cross) cars(c, dt) }
@@ -477,7 +494,7 @@ function deerStep(d, dt) {
     d.t -= dt; d.v *= Math.max(0, 1 - 10 * dt)
     if (d.t <= 0 && !(d.st === 'flip' && S.round < d.downUntil)) { if (d.st === 'flip') { d.bumpT = S.t + 1.5; d.dizzy = S.t + 5; d.dizzyRound = S.round } d.st = 'run' }
   } else {
-    let want = d.id === 'you' ? (S.hold ? YOU_RUN : 0) : d.want
+    let want = d.id === 'you' ? (S.hold ? YOU_RUN * (S.runAmt == null ? 1 : S.runAmt) : 0) : d.want
     if (d.dizzy > S.t || d.dizzyRound === S.round) want *= 0.45   // 起き上がっても目が回ってふらふら（5秒）
     if (d.id === 'you') { const s = S.s; if (s && s.z > d.z + 0.3 && S.hold) want = 0 }   // 追い越したら止まって待つ
     d.v += clamp(want - d.v, -(d.id === 'you' ? 26 : 14) * SPD * dt, d.acc * dt)
@@ -672,7 +689,10 @@ function render() {
     const k = clamp(Math.abs(you.v) / YOU_RUN, 0, 1); S.camk = (S.camk || 0) + (k - (S.camk || 0)) * 0.06
     const fov = 60 + 16 * S.camk; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix() }
     const bob = Math.sin(you.ph * 2.2) * 0.07 * S.camk
-    camera.position.set(S.camx, H(you.z) + 4.4 - 0.9 * S.camk + bob, you.z + 6.6 - 1.4 * S.camk); camera.lookAt(S.camx * 0.8, H(you.z - 8) + 0.3, you.z - 8)
+    // 次の勝負の場所へは暗くせず、カメラが前へ滑って追いつく（2026-12-05 本人「あっの時に暗くなるのやめて」）
+    if (S.camz == null || Math.abs(S.camz - you.z) > 80) S.camz = you.z; S.camz += (you.z - S.camz) * 0.14
+    const cz = S.camz
+    camera.position.set(S.camx, H(cz) + 4.4 - 0.9 * S.camk + bob, cz + 6.6 - 1.4 * S.camk); camera.lookAt(S.camx * 0.8, H(cz - 8) + 0.3, cz - 8)
     for (const d of S.all) {
       const me = d.me; if (!me) continue
       if (d.st === 'flip') d.roll = d.t < 0.45 ? Math.max(0, d.roll - 0.3) : Math.min(Math.PI, d.roll + 0.35); else d.roll = Math.max(0, d.roll - 0.3)
@@ -685,7 +705,7 @@ function render() {
     }
     for (const x of herd.deer) if (x.fixY) x.y = H(x.z)
     meRing.position.set(you.x, H(you.z) + 0.03, you.z); meRing.visible = !S.over
-    $('#fade').classList.toggle('on', S.jumpT > S.t)
+    tkb.classList.toggle('cd', (S.you.tkCd || 0) > S.t)
     const s = S.s || (S.lastS && S.t - S.lastAt < 0.25 ? S.lastS : null)
     sb.visible = !!s && !(s === S.lastS && S.log[S.log.length - 1] === 'none'); sbShadow.visible = sb.visible
     if (s) {

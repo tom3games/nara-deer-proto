@@ -35,10 +35,13 @@
 #sig .lbl{font:700 10px/1 sans-serif;color:#cfd3d6;letter-spacing:.1em}
 #msg{position:fixed;z-index:6;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:32px;letter-spacing:.12em;color:#fff8e6;text-shadow:0 2px 0 #5a3d17,0 0 14px #000a;pointer-events:none;opacity:0;transition:opacity .2s}
 #msg.on{opacity:1}
-#fade{position:fixed;inset:0;z-index:5;background:#1a140c;opacity:0;pointer-events:none;transition:opacity .25s}
-#fade.on{opacity:1;transition:none}
+#stick{position:fixed;z-index:4;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:#1a140c33;box-shadow:inset 0 0 0 3px #fff8e688;pointer-events:none}
+#stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#fff8e6dd;box-shadow:0 3px 0 #5a3d17aa}
+#tkb{position:fixed;z-index:5;right:18px;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 8px);width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 38%,#f0c25a,#c98a2a);box-shadow:0 5px 0 #7a4f17,0 8px 14px #0006;color:#3a230b;font:900 17px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:.06em;touch-action:none}
+#tkb:active,#tkb.on{transform:translateY(4px);box-shadow:0 1px 0 #7a4f17,0 3px 8px #0006}
+#tkb.cd{filter:grayscale(.7) brightness(.8)}
 #msg small{display:block;font-size:15px;letter-spacing:.08em;margin-top:6px}
-#hint{position:fixed;z-index:6;left:0;right:0;text-align:center;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 40px);font-weight:900;font-size:16px;letter-spacing:.06em;color:#fff8e6;text-shadow:0 1px 6px #000c;pointer-events:none;line-height:1.6}
+#hint{position:fixed;z-index:6;left:0;right:0;text-align:center;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 118px);font-weight:900;font-size:16px;letter-spacing:.06em;color:#fff8e6;text-shadow:0 1px 6px #000c;pointer-events:none;line-height:1.6}
 #finger{position:fixed;z-index:6;left:50%;bottom:calc(max(26px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px) + 100px);width:150px;height:44px;margin-left:-75px;pointer-events:none}
 #finger i{position:absolute;top:6px;left:58px;width:32px;height:32px;border-radius:50%;background:#fff8e6cc;box-shadow:0 0 0 4px #fff8e655;animation:fg 1.6s ease-in-out infinite}
 @keyframes fg{0%,100%{transform:translateX(-46px)}50%{transform:translateX(46px)}}
@@ -71,16 +74,16 @@
 <div class="lives" id="lives" hidden><i></i><i></i><i></i></div>
 <div id="sig" hidden><div class="lamp red"><svg viewBox="0 0 34 34"><circle cx="17" cy="6" r="4" fill="#ff3b2a"/><path d="M11 12h12v11h-3v10h-6V23h-3z" fill="#ff3b2a"/></svg></div><div class="lamp blue"><svg viewBox="0 0 34 34"><circle cx="18" cy="5" r="4" fill="#2fd3b4"/><path d="M14 11l7 1 4 7-3 1-3-5-1 6 5 6-2 6-3-1 1-4-4-4-3 9-3-1 3-11 1-6-3 3-2-2z" fill="#2fd3b4"/></svg></div><div class="bars" id="sigbars"></div><div class="lbl" id="siglbl">まって</div></div>
 <div id="msg"></div>
-<div id="fade"></div>
+<div id="stick" hidden><i></i></div>
+<button id="tkb" hidden data-t="tkb">タックル</button>
 <div id="hint" hidden></div>
 <div id="finger" hidden><i></i></div>
 <div class="topbtn" id="topbtn"><button id="lang" aria-label="language">EN</button><button id="mute" aria-label="sound"><svg viewBox="0 0 24 24" fill="none" stroke="#fff8e6" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff8e6"/><path id="mutewave" d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14"/></svg></button></div>
 <section id="title" class="screen dim">
  <div class="title-top"><h1><small data-t="sub">奈良の鹿になって</small><span data-t="name">せんべい<br>争奪</span></h1>
  <div class="legend">
-  <b data-t="k1">押す</b><span data-t="v1">走る（離すと止まる）</span>
-  <b data-t="k2">なぞる</b><span data-t="v2">押したまま左右に寄る</span>
-  <b data-t="k4">はらう</b><span data-t="v4">すばやく横にはらうとタックル</span>
+  <b data-t="k1">スティック</b><span data-t="v1">上で走る・左右で寄る</span>
+  <b data-t="k4">タックル</b><span data-t="v4">右下のボタンで体当たり</span>
   <b data-t="k3">取る</b><span data-t="v3">落ちてきた所に口を出す。<br>浮いている時は鼻で弾く</span>
  </div></div>
  <div class="bottom"><button class="sen" id="start" data-t="start">はじめる</button><p class="credit" data-t="credit">鹿・人・車の3D: Quaternius / Kenney（CC0）。音: Wikimedia Commons ほか（CC0・PD）</p></div>
@@ -99,5 +102,5 @@ setTimeout(function(){if(window.__ndEReady||!errs.length&&window.__jsUp)return;v
 </script>
 <script src="../shared/sfx.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
-<script type="module" src="game.js?v=5"></script>
+<script type="module" src="game.js?v=6"></script>
 </body></html>
