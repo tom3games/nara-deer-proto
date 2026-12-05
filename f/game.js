@@ -1,11 +1,21 @@
 // 試作F「せんべい泥棒を追え」: 二本足で立ち上がった奈良の鹿が、鹿せんべいの束を抱えて逃げる泥棒を路地で追う
-import { THREE, makeStage, guards, rng, clamp, $, show, hideLoad, loop, project } from '../shared/common.js'
+import { THREE, makeStage, rng, clamp, $, show, hideLoad, loop, project } from '../shared/common.js'
 import { bakeDeer, Herd } from './deer.js'
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js'
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js'
 import { clone as skClone } from '../lib/utils/SkeletonUtils.js'
 window.__jsUp = true
-guards()
+// 拡大止め（shared の guards と同じ。止められない touchend は止めようとしない＝Chromium の警告を出さない）
+;(() => {
+  const opt = { passive: false }, stop = e => { if (e.cancelable) e.preventDefault() }
+  ;['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, stop, opt))
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) stop(e) }, opt)
+  let last = 0
+  document.addEventListener('touchend', e => { const n = Date.now(); if (n - last < 300 && !(e.target.closest && e.target.closest('button,a'))) stop(e); last = n }, opt)
+  document.addEventListener('dblclick', stop, opt)
+  addEventListener('wheel', e => { if (e.ctrlKey) stop(e) }, opt)
+  addEventListener('contextmenu', stop)
+})()
 
 // ---- 文言 ----
 const L = {
