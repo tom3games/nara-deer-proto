@@ -10,11 +10,11 @@ guards()
 const L = {
   ja: { sub: '奈良の鹿になって', name: '転がる<br>せんべいを追え', k1: 'なぞる', v1: '左右に寄る', k2: 'タップ', v2: 'ぴょんと跳ぶ（追いつける）', k3: '赤信号', v3: '鹿は止まる。<br>せんべいは止まらない', start: '追いかける', credit: '鹿・人・車の3D: Quaternius / Kenney（CC0）。音: Wikimedia Commons ほか（CC0・PD）', eaten: '食べた', ran: '走った', mai: '枚', caution: '奈良の道では、鹿の飛び出しにご注意を。', retry: 'もう一回', back: '試作の一覧へ', loading: 'せんべいが転がっていく',
     hint1: '左右になぞって寄る<br>タップで跳ぶ', hintWait: '赤のうちにタップで飛び出す<br>待てば青で渡る', got: 'パリッ', drop: 'あっ',
-    crush: '粉々', crushS: '車にひかれた', gutter: '溝に落ちた', far: '見失った', away: 'どこかへ転がっていった', honk: 'プーッ', flip: 'ひっくり返った', rtitle: '食べたせんべい', dist: m => `走った距離 ${m}m`, wait: 'まって', go: 'わたれ',
+    crush: '粉々', crushS: '車にひかれた', gutter: '溝に落ちた', far: '見失った', rival: 'ほかの鹿に食べられた', flipped: 'プーッ　ひっくり返った', flippedS: 'その間に、せんべいは行ってしまった', away: 'どこかへ転がっていった', honk: 'プーッ', flip: 'ひっくり返った', rtitle: '食べたせんべい', dist: m => `走った距離 ${m}m`, wait: 'まって', go: 'わたれ',
     ranks: ['せんべいは遠く', 'ひと口だけ', '追いかけ上手', '坂の鹿', '奈良いちばんの健脚'], cap: '奈良の道で', share: (n, m) => `奈良の鹿になって、転がるせんべいを${n}枚食べた（${m}m走った）` },
   en: { sub: 'You are a Nara deer', name: 'Chase the<br>Rolling Cracker', k1: 'Drag', v1: 'Move left / right', k2: 'Tap', v2: 'Leap forward', k3: 'Red light', v3: 'Deer stop. Crackers do not.', start: 'Chase it', credit: '3D: Quaternius / Kenney (CC0). Sounds: Wikimedia Commons etc. (CC0/PD)', eaten: 'Eaten', ran: 'Meters', mai: '', caution: 'In Nara, watch out for deer on the road.', retry: 'Again', back: 'All prototypes', loading: 'A cracker is rolling away',
     hint1: 'Drag to steer<br>Tap to leap', hintWait: 'Tap to dash on red<br>or wait for green', got: 'Crunch', drop: 'Oops',
-    crush: 'Crushed', crushS: 'run over by a car', gutter: 'Into the gutter', far: 'Lost it', away: 'Rolled away', honk: 'HONK', flip: 'Flipped over', rtitle: 'Crackers eaten', dist: m => `${m} m run`, wait: 'WAIT', go: 'GO',
+    crush: 'Crushed', crushS: 'run over by a car', gutter: 'Into the gutter', far: 'Lost it', rival: 'Another deer got it', flipped: 'HONK! Flipped over', flippedS: 'and the cracker rolled away', away: 'Rolled away', honk: 'HONK', flip: 'Flipped over', rtitle: 'Crackers eaten', dist: m => `${m} m run`, wait: 'WAIT', go: 'GO',
     ranks: ['So far away', 'One bite', 'Good chaser', 'Hill deer', 'Fastest legs in Nara'], cap: 'on a Nara street', share: (n, m) => `I was a Nara deer and ate ${n} rolling deer crackers (${m} m).` },
 }
 let lang = /^ja/.test(navigator.language || 'ja') ? 'ja' : 'en'
@@ -124,7 +124,7 @@ for (const p of PEOPLE) p.g.scene.traverse(o => { if (o.isMesh) o.frustumCulled 
 Snd.def({
   ok: '../snd/ok.mp3', ng: '../snd/ng.mp3', step: ['../snd/step1.mp3', '../snd/step2.mp3'],
   horn: ['../snd/e_horn1.mp3', '../snd/e_horn2.mp3'], crunch: ['../snd/e_crunch1.mp3', '../snd/e_crunch2.mp3', '../snd/e_crunch3.mp3'],
-  crack: ['../snd/e_crack1.mp3', '../snd/e_crack2.mp3'], leap: ['../snd/e_leap1.mp3', '../snd/e_leap2.mp3'], bonk: '../snd/e_bonk.mp3',
+  crack: ['../snd/e_crack1.mp3', '../snd/e_crack2.mp3'], carpass: '../snd/e_carpass.mp3', leap: ['../snd/e_leap1.mp3', '../snd/e_leap2.mp3'], bonk: '../snd/e_bonk.mp3',
 })
 const sfx = (n, o) => { if (!S || !S.sim) Snd.play(n, o) }
 
@@ -155,7 +155,7 @@ function ensure(i) {
       const n = Math.floor(R() * (0.6 + diff * 0.5)); for (let j = 0; j < n; j++) c.obs.push(tourist(c, (R() - 0.5) * 5, c.z0 - 3 - R() * 15, (R() < 0.5 ? -1 : 1) * (0.8 + R() * 0.5)))
     } else {
       // 横断歩道（d 8.5〜15.5 が交わる車道）。手前の車線は左へ、奥の車線は右へ（左側通行）
-      c.cross = { zNear: c.z0 - 8.5, zFar: c.z0 - 15.5, zStop: c.z0 - 7.7, off: R() * 9.4, lanes: [{ z: c.z0 - 10.25, dir: -1, cars: [], next: R() * 1.5 }, { z: c.z0 - 13.75, dir: 1, cars: [], next: R() * 1.5 }], dens: 1 + diff * 0.22 }
+      c.cross = { zNear: c.z0 - 8.5, zFar: c.z0 - 15.5, zStop: c.z0 - 7.7, off: R() * 11, lanes: [{ z: c.z0 - 10.25, dir: -1, cars: [], next: R() * 1.5 }, { z: c.z0 - 13.75, dir: 1, cars: [], next: R() * 1.5 }], dens: 1 + diff * 0.22 }
       c.steps.push(c.cross.zNear, c.cross.zFar)
     }
     S.chunks.push(c)
@@ -164,8 +164,9 @@ function ensure(i) {
 function tourist(c, x, z, vx) { return { x, z, r: 0.38, kind: 'tourist', vx, who: Math.floor(S.R() * 2), flinch: 0, obj: null, chunk: c } }
 
 // 交差点の信号。go=鹿が渡れる。cars=車が動いてよい
-const CYC = 9.4, GO = 3.6, BLINK = 4.8
-function sig(cr, t) { const tt = (t + cr.off) % CYC; return { go: tt < GO, blink: tt >= GO && tt < BLINK, cars: tt > BLINK + 0.6 && tt < CYC - 1.6, left: tt < GO ? GO - tt : tt < BLINK ? BLINK - tt : CYC - tt, frac: tt < GO ? (GO - tt) / GO : tt < BLINK ? 0 : (CYC - tt) / (CYC - BLINK) } }
+// 1周11秒: 鹿の青3.6・点滅1.2・全赤0.5・車が流れる5.2・全赤0.5
+const CYC = 11, GO = 3.6, BLINK = 4.8, CARS_END = CYC - 0.5
+function sig(cr, t) { const tt = (t + cr.off) % CYC; return { go: tt < GO, blink: tt >= GO && tt < BLINK, cars: tt > BLINK + 0.5 && tt < CARS_END, left: tt < GO ? GO - tt : tt < BLINK ? BLINK - tt : CYC - tt, frac: tt < GO ? (GO - tt) / GO : tt < BLINK ? 0 : (CYC - tt) / (CYC - BLINK) } }
 
 // 区切りの絵を作る
 function build(c) {
@@ -311,7 +312,7 @@ function lose(why) {
   s.dead = true; S.misses++; S.why.push(why); S.events.push([why, S.t])
   if (why === 'crush') { if (!S.sim) burst(s.x, H(s.z), s.z); sfx('crack', { vol: 0.9 }) }
   sfx('ng', { vol: 0.5 })
-  if (!S.sim) { setLives(); msg(T(why), 1300, why === 'crush' ? T('crushS') : ''); S.snapAt = S.t + (why === 'crush' ? 0.18 : 0.05); S.snapKind = why; S.snapCap = T(why) }
+  if (!S.sim) { setLives(); msg(T(why), 1500, L[lang][why + 'S'] || ''); S.snapAt = S.t + (why === 'crush' ? 0.18 : why === 'flipped' ? 0.7 : 0.05); S.snapKind = why; S.snapCap = why === 'flipped' ? T('flip') : T(why); S.snapKindLock = true }
   S.lostS = s; S.lostAt = S.t; S.s = null
   if (S.misses >= 3) { S.endAt = S.t + 1.8 } else S.nextAt = S.t + 1.3
 }
@@ -397,6 +398,7 @@ function update(dt) {
   // 人（横切る人・びくっとする）
   for (let i = Math.max(0, di - 1); i < di + 7; i++) { const c = S.chunks[i]; if (!c) continue; for (const o of c.obs) if (o.kind === 'tourist') { if (o.vx) { o.x += o.vx * dt; if (Math.abs(o.x) > 6.5) o.vx = -o.vx } o.flinch = Math.max(0, o.flinch - dt); if (o.waveT) o.waveT = Math.max(0, o.waveT - dt) } }
   deerStep(d, dt)
+  if (S.flipLose) { S.flipLose = false; if (S.s && !S.s.dead) lose('flipped') }
   if (S.trace && Math.floor(S.t * 2) !== S._tr) { S._tr = Math.floor(S.t * 2); S.events.push(['p', +S.t.toFixed(1), d.st, +d.z.toFixed(1), +d.x.toFixed(1), +d.v.toFixed(1), S.s ? +(d.z - S.s.z).toFixed(1) : null, S.s ? +S.s.x.toFixed(1) : null, S.s ? +S.s.v.toFixed(1) : null, +d.sta.toFixed(2), +S.steerX.toFixed(1)]) }
   if (S.s) senbeiStep(S.s, dt)
   if (S.s && !S.s.dead) catchCheck()
@@ -414,7 +416,7 @@ function deerStep(d, dt) {
   const z0 = d.z
   if (d.st === 'idle') { d.v = 0 }
   else if (d.st === 'eat') { d.t -= dt; d.v = 0; if (d.t <= 0) d.st = 'run' }
-  else if (d.st === 'flip' || d.st === 'stall') { d.t -= dt; d.v = Math.max(0, d.v - 30 * dt); if (d.t <= 0) { d.st = 'run'; d.roll = 0 } }
+  else if (d.st === 'flip' || d.st === 'stall') { d.t -= dt; d.v = Math.max(0, d.v - 30 * dt); if (d.t <= 0) { if (d.st === 'flip') d.bumpT = S.t + 1.5; d.st = 'run'; d.roll = 0 } }
   else if (d.st === 'leap') {
     d.t += dt; d.v = LEAP_V; d.y = 4 * 0.85 * (d.t / LEAP_T) * (1 - d.t / LEAP_T)
     if (d.t >= LEAP_T) {
@@ -438,7 +440,13 @@ function deerStep(d, dt) {
       }
     }
     if (d.st === 'wait') { const sg = sig(cr || S.waitCr, S.t); if (sg.go || !cr) { d.st = 'run'; S.events.push(['green', +S.t.toFixed(2), +(S.t - (S.waitT0 || S.t)).toFixed(1)]) } else want = 0 }
-    if (cr && d.goRed !== cr) for (const ln of cr.lanes) for (const car of ln.cars) if (car.x != null && Math.abs(car.x - d.x) < 3.2 && d.z > ln.z && d.z - ln.z < 3.2) want = 0
+    if (cr) for (const ln of cr.lanes) for (const car of ln.cars) if (car.x != null && Math.abs(car.x - d.x) < 2.8 && d.z > ln.z && d.z - ln.z < 2.6) want = 0
+    if (cr && d.goRed !== cr) for (const ln of cr.lanes) for (const car of ln.cars) {
+      if (car.x == null) continue
+      // 青でも、まだ渡りきっていない車が近い間は渡り始めない
+      const togo = d.x * ln.dir - (car.p + 2.1)
+      if (d.z > cr.zNear && d.z - cr.zStop < 1.5 && car.v > 1 && togo > -1 && togo < 14) want = 0
+    }
     d.v += clamp(want - d.v, -14 * dt, 9 * dt)
   }
   if (d.goRed && d.z < d.goRed.zFar - 1) d.goRed = null
@@ -466,15 +474,16 @@ function deerStep(d, dt) {
   if (cr) for (const ln of cr.lanes) for (const car of ln.cars) {
     if (Math.abs(d.z - ln.z) < 0.95 + 0.4 && Math.abs(d.x - car.x) < 2.1 + 0.4) {
       // 鹿を車の手前（車線の外）へ戻す
-      d.z = d.z < ln.z ? Math.min(d.z, ln.z - 1.36) : Math.max(d.z, ln.z + 1.36)
-      S.flipSrc = 'body'; startle(d, car, 0); S.flipSrc = ''
+      // 車線の外まで戻す（車線の中に残すと、車が鹿のために止まったまま動けず、起き上がった鹿がまたぶつかり続けた）
+      d.z = d.z < ln.z ? Math.min(d.z, ln.z - 1.9) : Math.max(d.z, ln.z + 1.9)
+      if (!(d.bumpT > S.t)) { S.flipSrc = 'body'; startle(d, car, 0); S.flipSrc = '' }
     }
   }
 }
 function startle(d, car, gap) {
   if (!car.honked) { car.honked = true; sfx('horn', { vol: 0.8 }); S.events.push(['honk', S.t]) }
   if (d.st === 'flip') return
-  if (gap < 3.2) { d.st = 'flip'; d.t = 3.4; d.sta = 0; d.y = 0; d.roll = 0; S.events.push(['flip', +S.t.toFixed(2), +d.x.toFixed(1), +d.z.toFixed(1), car.x == null ? null : +car.x.toFixed(1), S.flipSrc || '']); if (!S.sim) { msg(T('honk'), 900, T('flip')); if (!S.snapKindLock) { S.snapAt = S.t + 0.35; S.snapKind = 'flip'; S.snapCap = T('flip') } } }
+  if (gap < 3.2) { d.st = 'flip'; d.t = 3.4; d.sta = 0; d.y = 0; d.roll = 0; if (S.s && !S.s.dead) S.flipLose = true; S.events.push(['flip', +S.t.toFixed(2), +d.x.toFixed(1), +d.z.toFixed(1), car.x == null ? null : +car.x.toFixed(1), S.flipSrc || '']); if (!S.sim) { msg(T('honk'), 900, T('flip')); if (!S.snapKindLock) { S.snapAt = S.t + 0.35; S.snapKind = 'flip'; S.snapCap = T('flip') } } }
   else if (d.st !== 'stall' && d.st !== 'leap') { d.st = 'stall'; d.t = 1.1 }
 }
 function cars(c, dt) {
@@ -482,8 +491,21 @@ function cars(c, dt) {
   if (X.zFar > d.z + 45 || X.zNear < d.z - 140) { for (const ln of X.lanes) { for (const car of ln.cars) if (car.obj) { scene.remove(car.obj); car.obj = null } ln.cars.length = 0 } return }
   const sg = sig(X, S.t)
   for (const ln of X.lanes) {
-    ln.next -= dt
-    if (ln.next <= 0) { ln.next = (1.0 + S.R() * 2.6) / X.dens; const p0 = -46; if (!ln.cars.length || ln.cars[ln.cars.length - 1].p > p0 + 7) ln.cars.push({ p: p0, v: 9 + S.R() * 3.5, vmax: 9 + S.R() * 3.5, model: Math.floor(S.R() * CAR_PROTOS.length), honked: false, obj: null }) }
+    // 車の波: 車の青になるたびに、各車線へ2〜4台のかたまりが1つだけ来る。来る前か通った後に切れ目がある
+    // 波は車の青の1.2秒前から遠くに見え始める（突然近くに湧かない。来るのが見える）
+    const ci = Math.floor((S.t + X.off) / CYC), tt = (S.t + X.off) % CYC, lead = BLINK + 0.5 - tt
+    if (tt >= GO - 1.5 && tt < CARS_END && X.wave !== ci) {
+      // 両方の車線の波を同じ頃に来させる → 波の前か後ろに、両車線とも空いた切れ目ができる
+      X.wave = ci
+      const n = 2 + Math.floor(S.R() * (1 + X.dens * 0.6)), gapT = 0.7 + S.R() * 0.2
+      const a = S.R() * Math.max(0, (CARS_END - BLINK - 0.5) - n * gapT - 0.6)
+      X.lanes.forEach((L2, li) => {
+        for (let j = 0; j < n; j++) {
+          const v = 9.5 + S.R() * 2, arr = a + li * 0.45 + j * gapT
+          L2.cars.push({ p: -3.6 - 2.1 - v * (arr + Math.max(0, lead)) - 1, v, vmax: v, model: Math.floor(S.R() * CAR_PROTOS.length), honked: false, obj: null, passed: false })
+        }
+      })
+    }
     // 前の車から順に
     ln.cars.sort((a, b) => b.p - a.p)
     for (let j = 0; j < ln.cars.length; j++) {
@@ -491,7 +513,7 @@ function cars(c, dt) {
       if (j > 0) lim = ln.cars[j - 1].p - 5.4
       const front = car.p + 2.1
       // 黄になった瞬間に、止まれる車は止まると決める（止まり損ねて青の間に横切らない）
-      const cyc = Math.floor((S.t + X.off - (CYC - 1.6)) / CYC)
+      const cyc = Math.floor((S.t + X.off - CARS_END) / CYC)
       if (!sg.cars) { if (car.cyc !== cyc) { car.cyc = cyc; car.stop = front < -3.8 && car.v * car.v / 18 < -4.0 - front + 0.8 } } else car.cyc = -1
       if (!sg.cars && car.stop) lim = Math.min(lim, -4.0 - 2.1)
       // 鹿が車線にいる
@@ -502,11 +524,12 @@ function cars(c, dt) {
       const room = lim - car.p
       let v = Math.min(car.vmax, car.v + 4 * dt)
       if (room < 30) v = Math.min(v, Math.sqrt(Math.max(0, 2 * 9 * room)))
-      if (deerBlock && car.v > 1.5 && !car.honked) { const gap = pd - 0.6 - front; if (gap < 12) startle(d, car, gap < 6 ? 0 : 9) }
+      if (deerBlock && car.v > 1.5 && !car.honked) { const gap = pd - 0.6 - front; if (gap < 14) startle(d, car, gap < 9 ? 0 : 9) }
       if (!deerBlock && Math.abs(d.z - ln.z) > 2.2) car.honked = false
       car.v = Math.max(0, v); const np = car.p + car.v * dt
       car.p = Math.max(car.p, Math.min(np, lim > car.p ? lim : car.p))
       car.x = car.p * ln.dir
+      if (!car.passed && car.v > 3 && car.p > -24 && car.p < -4 && Math.abs(d.z - ln.z) < 16) { car.passed = true; sfx('carpass', { vol: 0.55, rate: 0.9 + car.vmax / 40 }) }
       // せんべいをひく
       const s = S.s
       if (s && !s.dead && s.y < 0.3 && Math.abs(s.z - ln.z) < 0.95 && Math.abs(s.x - car.x) < 2.1) {
@@ -519,7 +542,12 @@ function cars(c, dt) {
 function senbeiStep(s, dt) {
   s.t += dt
   const c = chunkAt(s.z), z0 = s.z
-  if (s.flat) { s.y = 0; if (s.z > S.deer.z + 2.5) lose('far'); return }
+  if (s.flat) {
+    s.y = 0
+    const r = s.rival
+    if (r) { const dx = s.x - r.x, dz = s.z - r.z, L = Math.hypot(dx, dz); if (L < 0.75) { lose('rival'); return } r.x += dx / L * r.v * dt; r.z += dz / L * r.v * dt }
+    if (s.z > S.deer.z + 2.5) lose('far'); return
+  }
   const ground = s.y <= 0.001 && s.vy <= 0
   if (ground) {
     s.v += c.acc * dt
@@ -540,7 +568,18 @@ function senbeiStep(s, dt) {
     else { s.x = side * lim; s.vx = -Math.abs(s.vx) * side * 0.55 - side * 0.7; s.lean = -side * (0.15 + S.R() * 0.2); if (s.y === 0) s.vy = 1.0 }
   }
   // 段差・マンホール
-  for (const zs of c.steps) if (z0 > zs && s.z <= zs && s.y < 0.2) { s.vy = 2.4 + S.R() * 1.2; s.vx += (S.R() - 0.5) * 2.6; s.lean = (S.R() - 0.5) * 0.8 }
+  for (const zs of c.steps) if (z0 > zs && s.z <= zs && s.y < 0.2) {
+    if (c.cross && zs === c.cross.zFar && !s.rival) {
+      // 向こう側の縁石に当たって倒れる。歩道にいたほかの鹿が気づいて取りに来る（待ちすぎると取られる）
+      s.flat = true; s.v = 0; s.vx = 0; s.y = 0; s.vy = 0; s.z = zs - 0.9; s.x = clamp(s.x, -3, 3)
+      const side = s.x >= 0 ? 1 : -1, T = Math.max(3.8, 5.4 + S.R() * 0.8 - S.k * 0.2)
+      const rx = side * 6.5, rz = s.z - 1.5 - S.R() * 2
+      s.rival = { x: rx, z: rz, v: Math.hypot(s.x - rx, s.z - rz) / T, me: S.sim ? null : herd.add({ x: rx, z: rz, y: 0, yaw: 0, pose: 'idle', s: 1.25, tint: 0.92, fixY: true }) }
+      S.events.push(['rival', +S.t.toFixed(2), +T.toFixed(1)])
+      return
+    }
+    s.vy = 2.4 + S.R() * 1.2; s.vx += (S.R() - 0.5) * 2.6; s.lean = (S.R() - 0.5) * 0.8
+  }
   for (const zs of c.bumps) if (z0 > zs && s.z <= zs && s.y < 0.2 && Math.abs(s.x) < 1.8) { s.vy = 1.6; s.vx += (S.R() - 0.5) * 1.6 }
   // 灯籠・人の足
   obsNear(s.z, o => {
@@ -680,10 +719,12 @@ function makeBot(mode, seed) {
     if (d.st === 'wait') {
       if (mash || mode === 'blind') { later(dly, tap); return }
       if (mode === 'waiter') return
-      if (S.t < waitDecide) return; waitDecide = S.t + 0.4 + R() * 0.3
+      if (S.t < waitDecide) return; waitDecide = S.t + 0.25 + R() * 0.2
       const cr = S.waitCr; let ok = true
-      cr.lanes.forEach((ln, li) => { for (const car of ln.cars) { const togo = (d.x * ln.dir) - (car.p + 2.1); if (togo > -1.5 && car.v > 0.5) { const tt = togo / car.v * (0.8 + R() * 0.4); if (tt < (li ? 1.5 : 1.1)) ok = false } else if (togo > -1.5 && togo < 3) ok = false } })
-      if (ok && R() < 0.8) later(dly, tap)
+      // 自分が車線に入る頃（反応の遅れ＋跳ぶ時間）に、その車線の車がどこにいるかを先読みする（目測のずれ付き）
+      cr.lanes.forEach((ln, li) => { const te = dly + (li ? 0.7 : 0.25); for (const car of ln.cars) { const togo = (d.x * ln.dir) - (car.p + 2.1); if (togo < -5.5) continue; const est = car.v * (0.85 + R() * 0.3); for (const k of [-0.35, 0, 0.35]) { const f = togo - est * (te + k); if (f > -5.5 && f < 15) ok = false } } })
+      if (S.trace) S.events.push(['chk', +S.t.toFixed(1), ok, cr.lanes.map(ln => ln.cars.map(c => [Math.round(d.x * ln.dir - (c.p + 2.1)), +c.v.toFixed(1)]))])
+      if (ok) { later(dly, tap); waitDecide = S.t + dly + 0.3 }
       return
     }
     if (d.st === 'run' && d.cd <= 0) {

@@ -23,3 +23,4 @@
 - snd/e_city.mp3: 上の41〜65秒（静かな通り・車が1台通る）を1.5秒の重ね合わせで継ぎ目なしのループにしたもの（22.5秒・16kHz・WAV） / cori / Public domain
 - assets/cars/*.glb・Textures/colormap.png: Car Kit / Kenney / CC0 / https://kenney.nl/assets/car-kit
 - assets/people/man.glb・woman.glb: Ultimate Modular Men「Casual_2」・Ultimate Modular Women「Casual」/ Quaternius / CC0（使うアニメだけ残して glb にした。tools/slim_gltf.py）
+- snd/e_carpass.mp3: File:Car on cobblestone.ogg / mastermesh / Public domain
