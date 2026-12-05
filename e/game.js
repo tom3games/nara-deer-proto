@@ -273,7 +273,7 @@ const KINDS = {
   you: { vmax: YOU_RUN, acc: 9 * SPD, mass: 1, r: 0.42, s: 1.35, tint: 1.04 },
   boss: { vmax: 4.4 * SPD, acc: 5 * SPD, mass: 3.2, r: 0.55, s: 1.75, tint: 0.78, obey: true, timing: 0.25 },     // 角の大きいオス: 遅いが体が重い
   kid: { vmax: 5.8 * SPD, acc: 11 * SPD, mass: 0.6, r: 0.34, s: 0.95, tint: 1.22, obey: true, timing: 0.15, burst: true },   // 子鹿: 速いがすぐ止まる
-  sly: { vmax: 4.5 * SPD, acc: 7 * SPD, mass: 1, r: 0.42, s: 1.3, tint: 0.95, obey: false, timing: 0.4, color: [0.86, 0.8, 0.74] },   // ずる賢い鹿: 信号を見ない・落ちる所を待つ
+  sly: { vmax: 3.9 * SPD, acc: 7 * SPD, mass: 1, r: 0.42, s: 1.3, tint: 0.95, obey: false, timing: 0.4, color: [0.86, 0.8, 0.74] },   // ずる賢い鹿: 信号を見ない・落ちる所を待つ
 }
 function newDeer(id, x, z) {
   const k = KINDS[id]
@@ -303,6 +303,8 @@ function startRound() {
   S.steerX = 0; S.jumpT = S.t + 0.35
   // ライバルも「あっ」と気づくまでに人と同じくらいかかる
   for (const r of S.rivals) r.wake = S.t + 0.55 + S.R() * 0.45 + (S.round === 0 ? 0.6 : 0)
+  // 前の勝負で車にひっくり返った鹿は、次の勝負の始めもまだ目が回っている（4秒）
+  for (const d of S.all) if (d.dizzyRound === S.round - 1) d.dizzy = S.t + 4
   S.roundT0 = S.t; S.events.push(['drop', +S.t.toFixed(2), S.round])
   if (!S.sim && S.round === 1) { hint(T('hint2')); S.hint1 = 4 }
   if (!S.sim) { msg(T('drop'), 700); $('#hDist').textContent = ROUNDS - S.round }
@@ -473,10 +475,10 @@ function deerStep(d, dt) {
   const z0 = d.z
   if (d.st === 'eat' || d.st === 'flip' || d.st === 'stall') {
     d.t -= dt; d.v *= Math.max(0, 1 - 10 * dt)
-    if (d.t <= 0 && !(d.st === 'flip' && S.round < d.downUntil)) { if (d.st === 'flip') { d.bumpT = S.t + 1.5; d.dizzy = S.t + 5 } d.st = 'run' }
+    if (d.t <= 0 && !(d.st === 'flip' && S.round < d.downUntil)) { if (d.st === 'flip') { d.bumpT = S.t + 1.5; d.dizzy = S.t + 5; d.dizzyRound = S.round } d.st = 'run' }
   } else {
     let want = d.id === 'you' ? (S.hold ? YOU_RUN : 0) : d.want
-    if (d.dizzy > S.t) want *= 0.45   // 起き上がっても目が回ってふらふら（5秒）
+    if (d.dizzy > S.t || d.dizzyRound === S.round) want *= 0.45   // 起き上がっても目が回ってふらふら（5秒）
     if (d.id === 'you') { const s = S.s; if (s && s.z > d.z + 0.3 && S.hold) want = 0 }   // 追い越したら止まって待つ
     d.v += clamp(want - d.v, -(d.id === 'you' ? 26 : 14) * SPD * dt, d.acc * dt)
     // 横断歩道の手前で離したら、停止線でぴたりと止まる（車道に半分はみ出して止まらない）
@@ -548,13 +550,13 @@ function tackleHits(d) {
 }
 // 口で取る: 低い所（落ちてきた所）で当たれば食べる。浮いている時に当たると鼻で弾く
 function mouth(d) {
-  const s = S.s; if (!s || s.dead || d.st === 'flip' || d.st === 'eat' || d.cd > 0) return false
+  const s = S.s; if (!s || s.dead || d.st === 'flip' || d.st === 'eat' || d.cd > 0 || d.dizzyRound === S.round) return false
   const mx = d.x, mz = d.z - 0.5 * d.s / 1.35, dist = Math.hypot(s.x - mx, s.z - mz)
   if (dist > 0.66 + d.s * 0.08) return false
   // 落ちてきた所（低い時）に口が届けば取れる。浮いている時に当たると鼻で弾く
   if (s.y < LOW) { d.st = 'eat'; d.t = 0.9; endRound(d.id); return true }
   // 鼻で弾く
-  s.vy = Math.max(s.vy, 3.0); s.v = Math.min(vMax() + 3 * SPD, s.v + 2.8 * SPD); s.vx += (s.x >= d.x ? 1 : -1) * (2.2 + S.R() * 2.2); s.lean = (S.R() - 0.5) * 0.9
+  s.vy = Math.max(s.vy, 3.0); s.v = Math.min(vMax(), s.v + 1.6); s.vx += (s.x >= d.x ? 1 : -1) * (2.2 + S.R() * 2.2); s.lean = (S.R() - 0.5) * 0.9
   d.cd = 0.8; d.st = 'stall'; d.t = 0.65
   S.events.push(['bump', +S.t.toFixed(2), d.id]); sfx('bonk', { vol: 0.35, rate: 1.4 })
   if (d.id === 'you' && !S.sim) msg(T('bump'), 600)
@@ -563,7 +565,7 @@ function mouth(d) {
 function startle(d, car, gap) {
   if (!car.honked) { car.honked = true; sfx('horn', { vol: d.id === 'you' ? 0.8 : 0.5 }); S.events.push(['honk', +S.t.toFixed(2), d.id]) }
   if (d.st === 'flip' || d.st === 'eat') return
-  if (gap < 6) {
+  if (gap < 6 && car.v > 5) {   // ゆっくり動く車（信号の変わり目に残った車）ではひっくり返らない。クラクションで止まるだけ
     // ひっくり返って少し固まり、起き上がる（2026-12-05 本人「ひっくり返ったまま」→ 次の勝負まで寝たままをやめた）
     d.st = 'flip'; d.t = 3.2; d.roll = 0; d.downUntil = 0; S.events.push(['flip', +S.t.toFixed(2), d.id])
     if (!S.sim && d.id === 'you') { msg(T('honk'), 900, T('flip')); if (!S.snapKeep) { S.snapAt = S.t + 0.4; S.snapCap = T('flip') } }
@@ -578,7 +580,7 @@ function cars(c, dt) {
   if (tt >= GO - 1.5 && tt < CARS_END && X.wave !== ci) {
     X.wave = ci
     // 波は2〜3台で短く、通り過ぎた後に青まで2秒ほど空く（見ていれば、波の後ろについて渡れる）
-    const n = 2 + Math.floor(S.R() * (1.2 + X.dens * 0.4)), gapT = 0.7 + S.R() * 0.15
+    const n = 3 + Math.floor(S.R() * (1.5 + X.dens * 0.5)), gapT = 0.6 + S.R() * 0.15
     const a = S.R() * Math.max(0, (CARS_END - BLINK - 0.5) - n * gapT - 2.2)
     X.lanes.forEach((L2, li) => { for (let j = 0; j < n; j++) { const v = 9.5 + S.R() * 2, arr = a + li * 0.45 + j * gapT; L2.cars.push({ p: -3.6 - 2.1 - v * (arr + Math.max(0, lead)) - 1, v, vmax: v, model: Math.floor(S.R() * CAR_PROTOS.length), honked: false, obj: null, passed: false }) } })
   }
@@ -608,7 +610,8 @@ function cars(c, dt) {
       if (!car.passed && car.v > 3 && car.p > -24 && car.p < -4 && Math.abs(you.z - ln.z) < 16) { car.passed = true; sfx('carpass', { vol: 0.55, rate: 0.9 + car.vmax / 40 }) }
       const s = S.s
       if (s && !s.dead && s.y < 0.3 && Math.abs(s.z - ln.z) < 0.95 && Math.abs(s.x - car.x) < 2.1) {
-        if (car.v > 0.6) endRound('none', 'crush'); else if (!s.flat) { s.v = 0; s.flat = true; s.vx = 0 }
+        // 浮いている時と、タイヤの間を抜けた時（半分）は風にあおられて向こうへ飛ぶだけ。地面でタイヤに当たった時だけ粉々
+        if (car.v > 0.6) { if (s.y > 0.35 || (s.safeT || 0) > S.t || S.R() < 0.5) { if (!((s.safeT || 0) > S.t)) { s.safeT = S.t + 0.8; s.vy = 3.2; s.v = 2.2 * SPD; s.vx *= 0.3; S.events.push(['whoosh', +S.t.toFixed(2)]) } } else endRound('none', 'crush') } else if (!s.flat) { s.v = 0; s.flat = true; s.vx = 0 }
       }
     }
     for (let j = ln.cars.length - 1; j >= 0; j--) if (ln.cars[j].p > 48) { const car = ln.cars[j]; if (car.obj) scene.remove(car.obj); ln.cars.splice(j, 1) }
@@ -632,7 +635,7 @@ function senbeiStep(s, dt) {
       let near = null; for (const d of S.all) { if (d.st !== 'run') continue; const mz = d.z - 0.5 * d.s / 1.35; if (Math.hypot(s.x - d.x, s.z - mz) < 1.5 && d.z > s.z - 0.4) { near = d; break } }
       if (near) {
         s.dcd = 0.25
-        if (S.R() < 0.62 + 0.04 * S.round) { let side = s.x >= near.x ? 1 : -1; if (c.type === 'town' && c.gutter === side && Math.abs(s.x) > 1.5) side = -side; s.vy = 5.0 + S.R() * 0.8; s.vx = side * (0.8 + S.R() * 1.2); s.v = !s.slow && S.R() < 0.6 ? -(1.2 + S.R() * 1.2) * SPD : Math.max(s.v, 2.0 * SPD);  s.dcd = 0.7; s.spin = 1; S.events.push(['dodge', +S.t.toFixed(2), near.id]); sfx('bonk', { vol: 0.3, rate: 1.9 }); if (!S.sim && near.id === 'you') msg(T('dodge'), 600) }
+        if ((s.nd || 0) < 2 + (S.round >> 2) && S.R() < 0.55 + 0.03 * S.round) { s.nd = (s.nd || 0) + 1; let side = s.x >= near.x ? 1 : -1; if (c.type === 'town' && c.gutter === side && Math.abs(s.x) > 1.5) side = -side; s.vy = 5.0 + S.R() * 0.8; s.vx = side * (0.8 + S.R() * 1.2); s.v = !s.slow && S.R() < 0.6 ? -(1.2 + S.R() * 1.2) * SPD : Math.max(s.v, 2.0 * SPD);  s.dcd = 1.0; s.spin = 1; S.events.push(['dodge', +S.t.toFixed(2), near.id]); sfx('bonk', { vol: 0.3, rate: 1.9 }); if (!S.sim && near.id === 'you') msg(T('dodge'), 600) }
       }
     }
     s.vx *= 1 - 0.6 * dt
@@ -640,10 +643,11 @@ function senbeiStep(s, dt) {
     if (s.y > 0 || s.vy > 0) { s.vy -= 13 * dt; s.y += s.vy * dt; if (s.y <= 0) { s.y = 0; if (s.vy < -3.2) s.vy = -s.vy * 0.3; else s.vy = 0 } }
     const lim = 3.72, side = Math.sign(s.x)
     if (Math.abs(s.x) > lim) {
-      if (c.type === 'town' && c.gutter === side && s.y < 0.25) { endRound('none', 'gutter'); return }
+      // 溝に落ちる時は3回に1回（残りは溝のふちで跳ね返る）
+      if (c.type === 'town' && c.gutter === side && s.y < 0.25 && !s.gutChk) { s.gutChk = true; if (S.R() < 0.33) { endRound('none', 'gutter'); return } }
       const openCross = c.cross && s.z < c.cross.zNear && s.z > c.cross.zFar
       if (openCross) { if (Math.abs(s.x) > 7) { endRound('none', 'far'); return } }
-      else { s.x = side * lim; s.vx = -Math.abs(s.vx) * side * 0.55 - side * 0.7; s.lean = -side * (0.15 + S.R() * 0.2) }
+      else { s.gutChk = false; s.x = side * lim; s.vx = -Math.abs(s.vx) * side * 0.55 - side * 0.7; s.lean = -side * (0.15 + S.R() * 0.2) }
     }
     for (const zs of c.steps) if (z0 > zs && s.z <= zs && s.y < 0.5) {
       // 渡りきった先の縁石に当たって倒れる → 青になるのを待つ鹿と、車の切れ目に飛び出す鹿の勝負
@@ -657,7 +661,7 @@ function senbeiStep(s, dt) {
     })
   }
   let zmin = 1e9, zmax = -1e9; for (const d of S.all) { zmin = Math.min(zmin, d.z); zmax = Math.max(zmax, d.z) }
-  if (s.z < zmin - 30 || s.z > zmax + 12 || S.t - S.roundT0 > 30) endRound('none', 'far')
+  if (s.z < zmin - 30 * SPD || s.z > zmax + 12 || S.t - S.roundT0 > 40) endRound('none', 'far')
 }
 
 // ---- 描画 ----
@@ -791,7 +795,7 @@ function makeBot(mode, seed) {
     if (cr && d.z > cr.zNear + (d.v < 1 ? -1.2 : 0.2) && d.z - cr.zStop < 11 * SPD) {
       // 人の読み方: 青なら出る。赤なら、動いている車が25m以内に見える間は待ち、見えなくなったら出る（止まって待っている車は、車の信号が赤なら気にしない）
       const sgp = sig(cr, S.t)
-      if (!sgp.go) for (const ln of cr.lanes) for (const car of ln.cars) { const togo = d.x * ln.dir - (car.p + 2.1); const seen = togo * (0.85 + R() * 0.3); if (seen > -5 && seen < 25 && (car.v > 0.5 || sgp.cars)) go = false }
+      if (!sgp.go) for (const ln of cr.lanes) for (const car of ln.cars) { const togo = d.x * ln.dir - (car.p + 2.1); const seen = togo * (0.85 + R() * 0.3); if (seen > -5 && seen < 14 && (car.v > 0.5 || sgp.cars)) go = false }
       // 止まると決めたら、自分の遅れの分だけ早めに離す（線の手前で止まる）
       if (!go) go = d.z - cr.zStop > 4 + d.v * (dly + 0.3)
       if (S.trace) S.events.push(['dec', +S.t.toFixed(2), go, +(d.z - cr.zStop).toFixed(1), sig(cr, S.t).go, cr.lanes.map(ln => ln.cars.map(c => Math.round(d.x * ln.dir - (c.p + 2.1)) + '/' + c.v.toFixed(0)).join(' '))])
