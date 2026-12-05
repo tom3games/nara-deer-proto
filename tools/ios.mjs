@@ -29,18 +29,16 @@ for (const g of (process.argv[4] || 'abc').split('')) {
     await sleep(14000)
     out.count = await exec('return window.__ndB.count()'); out.wins = await exec('return window.__ndB.S.wins')
   } else if (g === 'e') {
-    // 右へなぞる → 離す → タップで跳ぶ（pointer を本物と同じ順で送る）
-    await exec(`const p=document.getElementById('pad'); const ev=(n,x)=>p.dispatchEvent(new PointerEvent(n,{pointerId:9,pointerType:'touch',bubbles:true,cancelable:true,clientX:x,clientY:560})); window.__x0=window.__ndE.world().dx; ev('pointerdown',150); ev('pointermove',190); ev('pointermove',230); ev('pointerup',230)`)
-    await sleep(1200); out.dx = await exec('return [window.__x0, window.__ndE.world().dx]')
-    await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerdown',{pointerId:10,pointerType:'touch',bubbles:true,cancelable:true,clientX:200,clientY:560})); p.dispatchEvent(new PointerEvent('pointerup',{pointerId:10,pointerType:'touch',bubbles:true,cancelable:true,clientX:200,clientY:560}))`)
-    await sleep(150); out.leap = await exec('return window.__ndE.world().st')
+    // 押したまま右へなぞる → 離す（pointer を本物と同じ順で送る）
+    await exec(`const p=document.getElementById('pad'); const ev=(n,x)=>p.dispatchEvent(new PointerEvent(n,{pointerId:9,pointerType:'touch',bubbles:true,cancelable:true,clientX:x,clientY:560})); window.__w0=window.__ndE.world(); ev('pointerdown',150); setTimeout(()=>ev('pointermove',190),100); setTimeout(()=>ev('pointermove',230),200); setTimeout(()=>ev('pointerup',230),1200)`)
+    await sleep(1600); out.moved = await exec('const w=window.__ndE.world(); return [window.__w0.dx, w.dx, window.__w0.dz, w.dz, w.v]')
     await exec(`window.__ndE.autoplay('human', 3)`); await sleep(15000); out.auto = await exec('return JSON.stringify(window.__ndE.world())')
   } else {
     await exec(`const p=document.getElementById('pad'); p.dispatchEvent(new PointerEvent('pointerdown',{pointerId:7,bubbles:true,cancelable:true,clientX:200,clientY:560})); p.dispatchEvent(new PointerEvent('pointermove',{pointerId:7,bubbles:true,clientX:200,clientY:515}))`)
     await sleep(1500); out.pz = await exec('return window.__ndC.world().pz')
   }
   await shot(g + '_play')
-  await exec(g === 'e' ? `window.__ndE.S.misses = 3; window.__ndE.S.endAt = window.__ndE.S.t + 0.01` : `window.__nd${NS}.S.left = 0.05`); await sleep(2500)
+  await exec(g === 'e' ? `window.__ndE.endNow()` : `window.__nd${NS}.S.left = 0.05`); await sleep(2500)
   out.resultShown = await exec(`return !document.getElementById('result').hidden`)
   out.fitResult = await exec('return [document.documentElement.scrollHeight, innerHeight].join(",")')
   await shot(g + '_result')

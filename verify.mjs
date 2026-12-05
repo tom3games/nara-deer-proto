@@ -47,7 +47,7 @@ await t('静的: 後読み正規表現・絵文字・合成音が無い', () => 
 })
 await t('静的: 各ページに noindex と拡大止め', () => { for (const g of ['', 'a/', 'b/', 'c/', 'e/']) { const s = readFileSync(ROOT + '/' + g + 'index.html', 'utf8'); ex(/noindex/.test(s), g + ' noindex'); ex(/user-scalable=no/.test(s), g + ' scale') } })
 
-const endNow = g => g === 'e' ? 'window.__ndE.S.misses = 3; window.__ndE.S.endAt = window.__ndE.S.t + 0.01' : `window.__nd${g.toUpperCase()}.S.left = 0.05`
+const endNow = g => g === 'e' ? 'window.__ndE.endNow()' : `window.__nd${g.toUpperCase()}.S.left = 0.05`
 for (const g of ['a', 'b', 'c', 'e']) {
   if (only && only !== g) continue
   const NS = g.toUpperCase()
@@ -97,15 +97,16 @@ for (const g of ['a', 'b', 'c', 'e']) {
       }
       ex(got >= 1, 'no bow matched by real touch')
     } else if (g === 'e') {
-      // 右へなぞると鹿が右へ寄る・タップで跳ぶ（指1本）
+      // 押したまま右へなぞる → 走って右へ寄る。離すと止まる（指1本）
       await p.waitForTimeout(1200)
-      const x0 = await p.evaluate('window.__ndE.world().dx')
+      const w0 = await p.evaluate('window.__ndE.world()')
       await touchDrag(p, 195, 560, 70, 0, 900)
-      const x1 = await p.evaluate('window.__ndE.world().dx')
-      ex(x1 > x0 + 1.0, 'drag right did not move deer right: ' + x0 + ' -> ' + x1)
-      let leapt = false
-      for (let i = 0; i < 6 && !leapt; i++) { await touchHold(p, 195, 560, 60); for (let k = 0; k < 8 && !leapt; k++) { await p.waitForTimeout(50); leapt = (await p.evaluate('window.__ndE.world().st')) === 'leap' } if (!leapt) await p.waitForTimeout(500) }
-      ex(leapt, 'tap did not leap ' + JSON.stringify(await p.evaluate('[window.__ndE.world(), window.__ndE.S.deer.sta, window.__ndE.S.deer.cd]')))
+      const w1 = await p.evaluate('window.__ndE.world()')
+      ex(w1.dx > w0.dx + 0.8, 'drag right did not move deer right: ' + w0.dx + ' -> ' + w1.dx)
+      ex(w1.dz < w0.dz - 1.5, 'holding did not run forward: ' + w0.dz + ' -> ' + w1.dz)
+      await p.waitForTimeout(500)
+      const v = await p.evaluate('window.__ndE.world().v')
+      ex(v < 0.3, 'release did not stop: v=' + v)
     } else {
       const x0 = await p.evaluate('window.__ndC.world().px'), z0 = await p.evaluate('window.__ndC.world().pz')
       await touchDrag(p, 200, 560, 0, -45, 900)
@@ -131,8 +132,8 @@ for (const g of ['a', 'b', 'c', 'e']) {
     if (g === 'b') { await p.waitForSelector('#result:not([hidden])', { timeout: 40000 }); const r = await p.evaluate('window.__ndBResult'); ex(r <= 6, 'idle B should lose herd: ' + r); }
     if (g === 'e') {
       // 何もしない・人の速さで読む・読まずに飛び出す、を種を変えて回す（ゲームの中で時間を進める）
-      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'human', 'blind']) { let e = 0; for (let s = 1; s <= 8; s++) e += window.__ndE.sim(m, s * 37).eaten; o[m] = e / 8 } return o })
-      ex(r.idle < r.human && r.idle < r.blind, 'idle should be lowest ' + JSON.stringify(r))
+      const r = await p.evaluate(() => { const o = {}; for (const m of ['idle', 'human', 'hold']) { let e = 0; for (let s = 1; s <= 8; s++) e += window.__ndE.sim(m, s * 37).you; o[m] = e / 8 } return o })
+      ex(r.idle === 0 && r.idle < r.hold && r.hold < r.human, 'idle 0 < hold < human expected ' + JSON.stringify(r))
       await p.context().close(); return r
     }
     if (g === 'c') { await p.evaluate('window.__ndC.S.left = 0.05'); await p.waitForSelector('#result:not([hidden])', { timeout: 8000 }); const r = await p.evaluate('window.__ndCResult'); ex(r.maxLine <= 12, 'idle C line too long ' + r.maxLine); return r }
