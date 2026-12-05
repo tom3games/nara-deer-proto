@@ -456,6 +456,8 @@ function buildMap() {
       // 庇と、軒の身代わり申・暖簾
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (R() < 0.45) continue
+        // 壁蹴りの路地に面した所には庇を付けない（上から見下ろした時に鹿を隠す）
+        if (b.y1 > 5.5) continue
         const fx = nx ? (nx > 0 ? b.x1 : b.x0) : cx, fz = nz ? (nz > 0 ? b.z1 : b.z0) : cz, len = (nx ? d : w) * 0.9
         const ev = add(new THREE.BoxGeometry(nx ? 0.9 : len, 0.1, nx ? len : 0.9), M.tile, fx + nx * 0.4, Math.min(2.75, h - 0.3), fz + nz * 0.4); ev.rotation[nx ? 'z' : 'x'] = (nx || nz) * (nx ? -0.3 : 0.3)
         if (R() < 0.35) for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(0.08, 6, 5), M.red, fx + nx * 0.55 + (nz ? (k - 1.5) * 0.04 : 0), 2.45 - k * 0.18, fz + nz * 0.55)
@@ -930,10 +932,17 @@ function render() {
 
     const k = clamp((hs - 7) / 5, 0, 1)
     S.shake = Math.max(0, (S.shake || 0) - rdt * 1.5)
-    const tgt = _v.set(y.x, y.y + 1.6, y.z), dist0 = 5.8 + 0.8 * k, cp = S.camPitch
-    _d.set(Math.sin(S.camYaw) * Math.cos(cp), Math.sin(cp), Math.cos(S.camYaw) * Math.cos(cp))
-    const hit = rayBox(tgt, _d, dist0 + 0.3), dist = Math.max(0.8, Math.min(dist0, hit - 0.3))
-    let cx = tgt.x + _d.x * dist, cy = tgt.y + _d.y * dist, cz = tgt.z + _d.z * dist, lx = tgt.x, ly = tgt.y + 0.2, lz = tgt.z
+    const tgt = _v.set(y.x, y.y + 1.6, y.z), dist0 = 5.8 + 0.8 * k
+    // 狭い所では、壁で縮める代わりにカメラを上へ逃がして見下ろす（自分の体が画面の下半分に入る）
+    const ray = p => { _d.set(Math.sin(S.camYaw) * Math.cos(p), Math.sin(p), Math.cos(S.camYaw) * Math.cos(p)); return Math.min(dist0, rayBox(tgt, _d, dist0 + 0.3) - 0.3) }
+    let want = S.camPitch
+    if (ray(want) < dist0 * 0.85) for (const p of [0.8, 1.0, 1.15, 1.3]) { if (p <= want) continue; want = p; if (ray(p) >= dist0 * 0.85) break }
+    S.camPE = (S.camPE ?? want) + (want - (S.camPE ?? want)) * Math.min(1, rdt * (want > (S.camPE ?? want) ? 12 : 2))
+    const cp = S.camPE, dist = Math.max(0.8, ray(cp)), up = clamp((cp - S.camPitch) / 1.0, 0, 1)
+    let cx = tgt.x + _d.x * dist, cy = tgt.y + _d.y * dist, cz = tgt.z + _d.z * dist, lx = tgt.x - Math.sin(S.camYaw) * 0.6 * up, ly = tgt.y + 0.2 + 0.2 * up, lz = tgt.z - Math.cos(S.camYaw) * 0.6 * up
+    // 壁蹴りの路地の中: カメラを路地の真ん中の上に置いて見下ろす（壁の頭で画面がふさがらない）
+    const ch = stacks.find(q2 => q2.kick)
+    if (ch && Math.abs(y.x - ch.wx) < 1.1 && (y.z - ch.wz) * Math.sign(ch.z - ch.wz) > -0.2 && (y.z - ch.wz) * Math.sign(ch.z - ch.wz) < 3.4 && y.y < 5.4) { const sz2 = Math.sign(ch.z - ch.wz); S.chimK = Math.min(1, (S.chimK || 0) + rdt * 4); const k2 = S.chimK; cx += (ch.wx - cx) * k2; cz += (ch.wz + sz2 * 4.2 - cz) * k2; cy += (y.y + 6.2 - cy) * k2; lx += (ch.wx - lx) * k2; lz += (ch.wz - sz2 * 1.2 - lz) * k2; ly += (y.y + 1.8 - ly) * k2 } else S.chimK = Math.max(0, (S.chimK || 0) - rdt * 3)
     const sh = (S.shake || 0) * 0.2; cx += (Math.random() - 0.5) * sh; cy += (Math.random() - 0.5) * sh
     if (S.preview) { cx = MID - 0.2; cy = 1.0; cz = 14.5; lx = MID - 0.1; ly = 1.75; lz = 4 }
     const endCam = S.caught ? Math.min(1, (S.t - S.catchT) / 1.2) : th.st === 'roof' || th.st === 'climbOut' ? 1 : 0
@@ -1062,7 +1071,7 @@ function sim(mode, seed, trace = false) {
   return r
 }
 window.__ndF = {
-  dbg, get S() { return S }, sim, TUNE, deer, thief, THREE, start, renderer, jump, tackle: tackleBtn, N, B,
+  dbg, get S() { return S }, sim, TUNE, deer, thief, THREE, start, renderer, camera, jump, tackle: tackleBtn, N, B,
   autoplay: (mode = 'short', seed = 1) => { if (S) S.bot = makeBot(mode, seed) },
   until: (kind, max = 9000) => { for (let i = 0; i < max && S && !S.over; i++) { const n = S.events.length; update(1 / 60); if (S.events.slice(n).some(e => e[0] === kind)) { render(); return true } } render(); return false },
   run: n => { for (let i = 0; i < n && S && !S.over; i++) update(1 / 60); render() },
