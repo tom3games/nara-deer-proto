@@ -17,9 +17,6 @@
 #count span{font-size:14px;letter-spacing:.2em}
 #count small{display:block;margin-top:4px;font-size:12px;letter-spacing:.1em;color:#ffe9b3;min-height:12px}
 .hud .ema{min-width:76px}
-#cut{position:fixed;z-index:6;right:14px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--inapp-bot,0px));width:84px;height:84px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 38% 32%,#f6efdc,#e0d2ae 62%,#bfae85);box-shadow:0 5px 0 #7a6a48,0 9px 16px #0006;touch-action:none;font:900 12px/1.25 sans-serif;color:#4a3210}
-#cut svg{display:block;width:40px;height:40px;margin:2px auto 0}
-#cut:disabled{filter:grayscale(1) brightness(.75)}
 #warn{position:fixed;z-index:5;left:0;right:0;top:34%;text-align:center;pointer-events:none;font-weight:900;font-size:22px;letter-spacing:.12em;color:#fff8e6;text-shadow:0 2px 0 #b3392b,0 0 10px #000a;opacity:0;transition:opacity .15s}
 #warn.on{opacity:1}
 #msg{position:fixed;z-index:6;left:0;right:0;top:26%;text-align:center;font-weight:900;font-size:26px;letter-spacing:.1em;color:#fff8e6;text-shadow:0 2px 0 #5a3d17,0 0 14px #000a;pointer-events:none;opacity:0;transition:opacity .2s}
@@ -47,11 +44,10 @@
 <div id="pad" hidden></div>
 <div id="stick" hidden><i></i></div>
 <div class="hud" id="hud" hidden>
- <div class="ema"><span data-t="tLeft">閉園まで</span><b id="tleft">120</b></div>
+ <div class="ema"><span data-t="tLeft">閉園まで</span><b id="tleft">100</b></div>
  <div class="ema"><span data-t="tBest">最長</span><b id="best">0</b></div>
 </div>
 <div id="count" hidden><b id="cnum">0</b><span data-t="tLine">頭の行列</span><small id="spot"></small></div>
-<button id="cut" hidden aria-label="cut"><svg viewBox="0 0 40 40"><path d="M14 34c-4-3-7-8-7-12v-8c0-1.5 2.5-1.5 2.5 0v6h1V8c0-1.6 2.6-1.6 2.6 0v11h1V5.5c0-1.6 2.6-1.6 2.6 0V19h1V7c0-1.6 2.6-1.6 2.6 0v14.5l3-3.5c1.2-1.3 3.2 0 2.2 1.6l-5 8C24 32 21 35 18 35z" fill="#7a5a2a"/></svg><span data-t="cut">もうないよ</span></button>
 <div id="warn"></div>
 <div id="msg"></div>
 <div id="hint" hidden></div>
@@ -79,5 +75,5 @@ setTimeout(function(){if(window.__ndCReady)return;var d=document.createElement('
 </script>
 <script src="../shared/sfx.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=7"></script>
 </body></html>

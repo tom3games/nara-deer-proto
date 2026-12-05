@@ -7,11 +7,11 @@ guards()
 
 // ---- 文言 ----
 const L = {
-  ja: { sub: '鹿せんべいを持った観光客', name: '鹿の<br>大行列', k1: 'スティック', v1: '触った所から、なぞった向きへ歩く', k2: '行列', v2: '近くの鹿が後ろに一列でつく。長いほど良い', k3: 'アウト', v3: '自分の行列にぶつかる・立ち止まると群がられる', start: '歩きだす', credit: '鹿・人の3D: Quaternius（CC0）。音: Wikimedia Commons ほか（CC0）。奈良の鹿は国の天然記念物。鹿せんべい以外は与えない。', tLeft: '閉園まで', tBest: '最長', tLine: '頭の行列', cut: 'もうないよ', head: '頭', retry: 'もう一回', back: '試作の一覧へ', loading: '奈良公園へ',
-    hint: '画面のどこかを押して、行きたい向きへなぞる', stop: '止まると群がられる', near: '行列が近い', hitSelf: '自分の行列にぶつかった', hitStop: '立ち止まって群がられた', closed: '閉園の時間', cutMsg: n => `${n}頭が帰っていった`, spot: (n, k) => `${n}の前を${k}頭で通った`, spotWait: n => `${n}まで あと少し`, rtitle: '最長の行列', cap: (n, s) => s ? `${s}の前で ${n}頭` : `奈良公園で ${n}頭`, note: (s, c) => `名所の写真 ${s}枚・もうないよ ${c}回`,
+  ja: { sub: '鹿せんべいを持った観光客', name: '鹿の<br>大行列', k1: 'スティック', v1: '触った所から、なぞった向きへ歩く', k2: '行列', v2: '近くの鹿が後ろに一列でつく。長いほど良い', k3: 'アウト', v3: '自分の行列にぶつかる・立ち止まると群がられる', start: '歩きだす', credit: '鹿・人の3D: Quaternius（CC0）。音: Wikimedia Commons ほか（CC0）。奈良の鹿は国の天然記念物。鹿せんべい以外は与えない。', tLeft: '閉園まで', tBest: '最長', tLine: '頭の行列', head: '頭', retry: 'もう一回', back: '試作の一覧へ', loading: '奈良公園へ',
+    hint: '画面のどこかを押して、行きたい向きへなぞる', stop: '止まると群がられる', near: '行列が近い', hitSelf: '自分の行列にぶつかった', hitStop: '立ち止まって群がられた', closed: '閉園の時間', spot: (n, k) => `${n}の前を${k}頭で通った`, spotWait: n => `${n}まで あと少し`, rtitle: '最長の行列', cap: (n, s) => s ? `${s}の前で ${n}頭` : `奈良公園で ${n}頭`, note: s => `名所の写真 ${s}枚`,
     ranks: ['ひとりで散歩', 'ちょっとした行列', '参道の行列', '奈良公園名物', '鹿の大行列'], spots: { gate: '南大門', ukimi: '浮見堂', stall: 'せんべい売り場' }, share: n => `鹿せんべいを持って奈良公園を歩いたら、${n}頭の鹿が後ろに並んだ`, group: '群れごとついてきた', kid: '子鹿が走ってきた', boss: 'ボス鹿が並んだ（列が太くなる）' },
-  en: { sub: 'A tourist holding deer crackers', name: 'The Great<br>Deer Parade', k1: 'Stick', v1: 'Press anywhere and drag to walk', k2: 'Parade', v2: 'Nearby deer line up behind you. Longer is better.', k3: 'Out', v3: 'Bump into your own line, or stand still and get mobbed', start: 'Start walking', credit: '3D: Quaternius (CC0). Sounds: Wikimedia Commons etc. (CC0). Nara deer are protected; feed them deer crackers only.', tLeft: 'Closes in', tBest: 'Best', tLine: 'deer in line', cut: 'All gone', head: '', retry: 'Again', back: 'All prototypes', loading: 'To Nara Park',
-    hint: 'Press anywhere and drag the way you want to go', stop: 'Stand still and they mob you', near: 'Line close by', hitSelf: 'You walked into your own line', hitStop: 'You stood still and got mobbed', closed: 'The park is closing', cutMsg: n => `${n} deer went home`, spot: (n, k) => `Passed ${n} with ${k} deer`, spotWait: n => `Almost at ${n}`, rtitle: 'Longest parade', cap: (n, s) => s ? `${n} deer at ${s}` : `${n} deer in Nara Park`, note: (s, c) => `Landmark photos ${s} / "All gone" ${c}`,
+  en: { sub: 'A tourist holding deer crackers', name: 'The Great<br>Deer Parade', k1: 'Stick', v1: 'Press anywhere and drag to walk', k2: 'Parade', v2: 'Nearby deer line up behind you. Longer is better.', k3: 'Out', v3: 'Bump into your own line, or stand still and get mobbed', start: 'Start walking', credit: '3D: Quaternius (CC0). Sounds: Wikimedia Commons etc. (CC0). Nara deer are protected; feed them deer crackers only.', tLeft: 'Closes in', tBest: 'Best', tLine: 'deer in line', head: '', retry: 'Again', back: 'All prototypes', loading: 'To Nara Park',
+    hint: 'Press anywhere and drag the way you want to go', stop: 'Stand still and they mob you', near: 'Line close by', hitSelf: 'You walked into your own line', hitStop: 'You stood still and got mobbed', closed: 'The park is closing', spot: (n, k) => `Passed ${n} with ${k} deer`, spotWait: n => `Almost at ${n}`, rtitle: 'Longest parade', cap: (n, s) => s ? `${n} deer at ${s}` : `${n} deer in Nara Park`, note: s => `Landmark photos ${s}`,
     ranks: ['A quiet walk', 'A small line', 'A path parade', 'Nara Park sight', 'The Great Deer Parade'], spots: { gate: 'Nandaimon', ukimi: 'Ukimido', stall: 'the cracker stand' }, share: n => `I walked through Nara Park with deer crackers and ${n} deer lined up behind me.`, group: 'A whole herd joined', kid: 'A fawn came running', boss: 'The big stag joined (the line gets wider)' },
 }
 let lang = /^ja/.test(navigator.language || 'ja') ? 'ja' : 'en'
@@ -24,21 +24,22 @@ let muted = false
 $('#mute').addEventListener('click', () => { muted = !muted; Snd.setMute(muted); $('#mutewave').style.opacity = muted ? 0 : 1 })
 
 // ---- 舞台 ----
-const ARENA = 24, DUR = 120, SP = 0.95, GAP0 = 1.5, WALK = 3.4
+// 広場は狭め（半径17m）。端は石の柵と杉の木立で閉じる
+const ARENA = 17, DUR = 100, SP = 0.95, GAP0 = 1.5, WALK = 3.4
 const stage = makeStage({ fov: 50, far: 260, fog: [0xd6e4e0, 70, 170] })
 const { scene, camera, renderer } = stage
-addPark(scene, { radius: 60, trees: 120, spread: 1.7, tscale: 0.9, seed: 21 })
+addPark(scene, { radius: 38, trees: 170, spread: 1.7, tscale: 0.85, seed: 21 })
 const lam = c => new THREE.MeshLambertMaterial({ color: c })
 // 柵（石の縁）
 {
-  const geo = new THREE.BoxGeometry(1.1, 0.5, 0.5), N = 120, im = new THREE.InstancedMesh(geo, lam(0x9a968a), N)
+  const geo = new THREE.BoxGeometry(1.1, 0.55, 0.5), N = 90, im = new THREE.InstancedMesh(geo, lam(0x9a968a), N)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1)
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; p.set(Math.cos(a) * (ARENA + 0.6), 0.25, Math.sin(a) * (ARENA + 0.6)); q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -a); m.compose(p, q, s); im.setMatrixAt(i, m) }
   scene.add(im)
 }
 // 障害物（丸い当たり）と名所
 const OBS = []
-const POND = { x: -10, z: -6, r: 5.2 }
+const POND = { x: -7, z: -4, r: 3.8 }
 {
   const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40).rotateX(-Math.PI / 2), lam(0x5f8fa0)); pond.position.set(POND.x, 0.03, POND.z); scene.add(pond)
   const rim = new THREE.Mesh(new THREE.RingGeometry(POND.r, POND.r + 0.4, 40).rotateX(-Math.PI / 2), lam(0x8d877a)); rim.position.set(POND.x, 0.04, POND.z); scene.add(rim)
@@ -50,28 +51,28 @@ const POND = { x: -10, z: -6, r: 5.2 }
   scene.add(g)
   OBS.push({ x: POND.x, z: POND.z, r: POND.r + 0.3, kind: 'pond' })
   // 南大門（北の奥）
-  const gate = new THREE.Group(); gate.position.set(4, 0, -ARENA + 1.5); const red = lam(0xa8452c), dk = lam(0x3b302a)
+  const gate = new THREE.Group(); gate.position.set(2, 0, -ARENA + 2.5); const red = lam(0xa8452c), dk = lam(0x3b302a)
   for (const x of [-3, -1, 1, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.2, 0.5), red); p.position.set(x, 2.1, 0); gate.add(p) }
   const b1 = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.5, 1.6), red); b1.position.y = 4; gate.add(b1)
   const r1 = new THREE.Mesh(new THREE.BoxGeometry(9, 0.6, 3.2), dk); r1.position.y = 4.6; gate.add(r1)
   const r2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.6, 2.4), dk); r2.position.y = 5.5; gate.add(r2)
   scene.add(gate)
-  for (const x of [-3, -1, 1, 3]) OBS.push({ x: 4 + x, z: -ARENA + 1.5, r: 0.5, kind: 'pillar' })
+  for (const x of [-3, -1, 1, 3]) OBS.push({ x: 2 + x, z: -ARENA + 2.5, r: 0.5, kind: 'pillar' })
   // せんべい売り場
-  const st = new THREE.Group(); st.position.set(12, 0, 9); const wood = lam(0x7a5233)
+  const st = new THREE.Group(); st.position.set(8.5, 0, 6); const wood = lam(0x7a5233)
   const tb = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 1.2), wood); tb.position.y = 0.45; st.add(tb)
   const cv = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 1.8), lam(0xb3392b)); cv.position.y = 2.1; st.add(cv)
   for (const [x, z] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.08), wood); p.position.set(x, 1.05, z); st.add(p) }
-  scene.add(st); OBS.push({ x: 11.4, z: 9, r: 1.1, kind: 'stall' }, { x: 12.6, z: 9, r: 1.1, kind: 'stall' })
+  scene.add(st); OBS.push({ x: 7.9, z: 6, r: 1.1, kind: 'stall' }, { x: 9.1, z: 6, r: 1.1, kind: 'stall' })
   // 石灯籠
   const stone = lam(0x9d978a)
-  for (const [x, z] of [[-2, 10], [2, 10], [-2, 4], [2, 4], [8, -10], [8, -4], [-16, 12], [16, -14], [-6, -18], [14, 18]]) {
+  for (const [x, z] of [[-1.5, 7], [1.5, 7], [-1.5, 3], [1.5, 3], [6, -7], [6, -3], [-11, 8], [11, -9], [-4, -12], [9, 12]]) {
     const g2 = new THREE.Group(); g2.position.set(x, 0, z)
     for (const [geo, y] of [[new THREE.CylinderGeometry(0.34, 0.4, 0.3, 6), 0.15], [new THREE.CylinderGeometry(0.13, 0.15, 1.0, 6), 0.8], [new THREE.BoxGeometry(0.42, 0.42, 0.42), 1.5], [new THREE.ConeGeometry(0.6, 0.4, 6), 1.92]]) { const m = new THREE.Mesh(geo, stone); m.position.y = y; g2.add(m) }
     scene.add(g2); OBS.push({ x, z, r: 0.45, kind: 'lantern' })
   }
 }
-const SPOTS = [{ id: 'gate', x: 4, z: -ARENA + 5, r: 3.2 }, { id: 'ukimi', x: POND.x + POND.r + 2.2, z: POND.z, r: 2.8 }, { id: 'stall', x: 12, z: 11.8, r: 2.6 }]
+const SPOTS = [{ id: 'gate', x: 2, z: -ARENA + 6, r: 2.8 }, { id: 'ukimi', x: POND.x + POND.r + 2.0, z: POND.z, r: 2.4 }, { id: 'stall', x: 8.5, z: 8.8, r: 2.3 }]
 for (const sp of SPOTS) { const ring = new THREE.Mesh(new THREE.RingGeometry(sp.r - 0.25, sp.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.55, depthWrite: false })); ring.position.set(sp.x, 0.05, sp.z); scene.add(ring); sp.ring = ring }
 
 // ---- 素材 ----
@@ -100,7 +101,7 @@ const hand = me.o.getObjectByName('Wrist.R') || me.o.getObjectByName('LowerArm.R
 const bun = bundle(); bun.rotation.x = Math.PI / 2
 if (hand) { const s = 1 / me.o.scale.x; bun.scale.setScalar(s * 1.5); bun.position.set(0, 0.12 * s, 0); hand.add(bun) } else { bun.position.set(0.3, 1.1, 0.2); me.o.add(bun) }
 // ほかの観光客（ゆっくり歩く障害物）
-const TOURISTS = [[-4, 14, 0.5], [9, -16, -0.6], [-15, -14, 0.7], [16, 2, -0.5]].map(([x, z, v], i) => { const p = person(1 - (i % 2)); p.play('Walk'); return { p, x, z, vx: v, vz: 0, home: [x, z] } })
+const TOURISTS = [[-3, 10, 0.5], [5, -10, -0.6], [-6, -11, 0.6], [10, 2, -0.5]].map(([x, z, v], i) => { const p = person(1 - (i % 2)); p.play('Walk'); return { p, x, z, vx: v, vz: 0, home: [x, z] } })
 for (const t of TOURISTS) OBS.push(t.obs = { x: t.x, z: t.z, r: 0.55, kind: 'tourist' })
 
 // ---- 音 ----
@@ -143,12 +144,20 @@ function spawn() {
 function start(seed, opt = {}) {
   herd.deer.length = 0
   seed = seed ?? (Date.now() & 0xffffff)
-  S = { R: rng(seed), seed, t: 0, left: DUR, px: 0, pz: 6, vx: 0, vz: 0, face: Math.PI, deer: [], line: [], trail: [{ x: 0, z: 6, d: 0 }], td: 0, best: 0, idleT: 0, over: false, sim: !!opt.sim, preview: !!opt.preview, inp: { x: 0, y: 0 }, grp: 0, spots: 0, spotSeen: {}, cuts: 0, cutT: 0, camx: 0, camz: 6, camd: 20, photo: null, photoCap: '', snapAt: -1, events: [], why: '' }
-  for (let i = 0; i < 46; i++) spawn()
-  if (opt.preview) { for (let i = 0; i < 14; i++) { const d = S.deer[i]; S.line.push(d); d.st = 'line' } for (let i = 0; i < 40; i++) S.trail.push({ x: Math.sin(i * 0.3) * 3, z: 6 + i * 0.5, d: i * 0.55 }); S.trail.reverse(); S.trail.forEach((p, i) => p.d = i * 0.55); S.td = S.trail[S.trail.length - 1].d; S.px = S.trail[S.trail.length - 1].x; S.pz = S.trail[S.trail.length - 1].z; placeLine(1, true); return }
+  S = { R: rng(seed), seed, t: 0, left: DUR, px: 0, pz: 6, vx: 0, vz: 0, face: Math.PI, deer: [], line: [], trail: [{ x: 0, z: 6, d: 0 }], td: 0, best: 0, idleT: 0, over: false, sim: !!opt.sim, preview: !!opt.preview, inp: { x: 0, y: 0 }, grp: 0, spots: 0, spotSeen: {}, camx: 0, camz: 6, camd: 20, photo: null, photoCap: '', snapAt: -1, events: [], why: '' }
+  for (let i = 0; i < 30; i++) spawn()
+  if (opt.preview) {
+    // タイトルの見本: 観光客の後ろに、きれいな弧で続く行列
+    for (let i = 0; i < 16; i++) { const d = S.deer[i]; S.line.push(d); d.st = 'line' }
+    S.trail = []; let dd = 0, px = null, pz = null
+    for (let a = -2.2; a <= 1.57; a += 0.04) { const x = Math.cos(a) * 9, z = -3 + Math.sin(a) * 9; if (px !== null) dd += Math.hypot(x - px, z - pz); S.trail.push({ x, z, d: dd }); px = x; pz = z }
+    const n = S.trail.length, a1 = S.trail[n - 2], a2 = S.trail[n - 1]
+    S.td = dd; S.px = a2.x; S.pz = a2.z; S.face = Math.atan2(a2.x - a1.x, a2.z - a1.z); S.camx = S.px; S.camz = S.pz
+    placeLine(1, true); return
+  }
   if (!S.sim) {
     Snd.init(); Snd.loop('amb', '../snd/birds.mp3', 0.28); Snd.loop('wind', '../snd/wind.mp3', 0.08)
-    show('none'); for (const id of ['#hud', '#pad', '#count', '#cut']) $(id).hidden = false; $('#topbtn').hidden = true
+    show('none'); for (const id of ['#hud', '#pad', '#count']) $(id).hidden = false; $('#topbtn').hidden = true
     hint(T('hint')); S.hintT = 6; setCount()
   }
 }
@@ -160,14 +169,16 @@ function setCount() { $('#cnum').textContent = S.line.length; $('#best').textCon
 function out(why) {
   if (S.over) return
   S.over = true; S.why = why; S.events.push(['out', +S.t.toFixed(2), why, S.line.length])
+  // 終わる直前の行列が写真よりずっと長ければ撮り直す（名所の写真は、4割以上長い時だけ置きかえる）
+  if (!S.sim && S.line.length > (S.photoN || 0) * (S.photoSpot ? 1.4 : 1)) snapTop(null)
   for (const d of S.line) { d.st = 'mob'; d.t = 0; const a = S.R() * 6.283, r = 0.7 + S.R() * 1.4; d.tx = S.px + Math.cos(a) * r; d.tz = S.pz + Math.sin(a) * r }
   for (const d of S.deer) if (d.st !== 'mob' && Math.hypot(d.x - S.px, d.z - S.pz) < 8) { d.st = 'mob'; const a = S.R() * 6.283, r = 1.5 + S.R() * 2; d.tx = S.px + Math.cos(a) * r; d.tz = S.pz + Math.sin(a) * r }
-  S.result = { best: S.best, why, spots: S.spots, cuts: S.cuts, t: Math.round(S.t) }
+  S.result = { best: S.best, why, spots: S.spots, t: Math.round(S.t) }
   window.__ndCResult = S.result
   if (S.sim) return
   sfx(why === 'closed' ? 'ok' : 'ng', { vol: 0.6 }); if (why !== 'closed') sfx('crunch', { vol: 0.7 })
   me.play(why === 'closed' ? 'Wave' : 'HitRecieve')
-  for (const id of ['#pad', '#stick', '#cut']) $(id).hidden = true; warn(''); hint('')
+  for (const id of ['#pad', '#stick']) $(id).hidden = true; warn(''); hint('')
   msg(why === 'self' ? T('hitSelf') : why === 'stop' ? T('hitStop') : T('closed'), 1800)
   setTimeout(() => { $('#hud').hidden = true; $('#count').hidden = true; fillResult(); show('result'); $('#topbtn').hidden = false }, 2000)
 }
@@ -175,25 +186,32 @@ function rankOf(n) { return n >= 80 ? 4 : n >= 50 ? 3 : n >= 25 ? 2 : n >= 8 ? 1
 function fillResult() {
   const r = S.result; if (!r) return
   $('#rtitle').textContent = T('rtitle'); $('#rcount').textContent = r.best; $('#rrank').textContent = L[lang].ranks[rankOf(r.best)]
-  $('#rnote').textContent = L[lang].note(r.spots, r.cuts)
+  $('#rnote').textContent = L[lang].note(r.spots)
   if (S.photo) $('#rphoto').src = S.photo
   $('#rcap').textContent = L[lang].cap(S.photoN || r.best, S.photoSpot ? L[lang].spots[S.photoSpot] : '')
 }
 // 上から見た行列の記念写真（行列ぜんぶが入る高さから）
 const topCam = new THREE.PerspectiveCamera(50, 1, 0.5, 300)
 function snapTop(spotId) {
+  // 記念写真: 列の先頭（観光客とせんべい）の少し前から斜めに見下ろし、列が奥へ続く構図。頭数を写真の中に大きく
   if (S.sim || !S.line.length) return
-  let x0 = S.px, x1 = S.px, z0 = S.pz, z1 = S.pz
-  for (const d of S.line) { x0 = Math.min(x0, d.x); x1 = Math.max(x1, d.x); z0 = Math.min(z0, d.z); z1 = Math.max(z1, d.z) }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, span = Math.max(x1 - x0, z1 - z0, 8) + 4
-  topCam.position.set(cx, span / (2 * Math.tan(25 * Math.PI / 180)), cz + 0.01); topCam.lookAt(cx, 0, cz)
-  const rt = new THREE.WebGLRenderTarget(512, 512), c = document.createElement('canvas'); c.width = c.height = 512
-  renderer.setRenderTarget(rt); renderer.render(scene, topCam); renderer.setRenderTarget(null)
-  const px = new Uint8Array(512 * 512 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 512, 512, px); rt.dispose()
-  const g = c.getContext('2d'), img = g.createImageData(512, 512)
-  for (let y = 0; y < 512; y++) img.data.set(px.subarray((511 - y) * 2048, (512 - y) * 2048), y * 2048)
+  const fx = Math.sin(S.face), fz = Math.cos(S.face), n = S.line.length
+  const mid = S.line[Math.min(n - 1, 8)]
+  topCam.fov = 55; topCam.aspect = 1; topCam.updateProjectionMatrix()
+  topCam.position.set(S.px + fx * 4.2 + fz * 1.2, 3.4, S.pz + fz * 4.2 - fx * 1.2); topCam.lookAt((S.px + mid.x) / 2, 0.6, (S.pz + mid.z) / 2)
+  const W = 640, rt = new THREE.WebGLRenderTarget(W, W), c = document.createElement('canvas'); c.width = c.height = W
+  const fog = scene.fog; scene.fog = new THREE.Fog(fog.color, 40, 140)
+  renderer.setRenderTarget(rt); renderer.render(scene, topCam); renderer.setRenderTarget(null); scene.fog = fog
+  const px = new Uint8Array(W * W * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, W, px); rt.dispose()
+  const g = c.getContext('2d'), img = g.createImageData(W, W)
+  for (let y = 0; y < W; y++) img.data.set(px.subarray((W - 1 - y) * W * 4, (W - y) * W * 4), y * W * 4)
   g.putImageData(img, 0, 0)
-  S.photo = c.toDataURL('image/jpeg', 0.85); S.photoN = S.line.length; S.photoSpot = spotId || null
+  g.font = '900 120px "Hiragino Mincho ProN","Yu Mincho",serif'; g.textAlign = 'left'; g.lineJoin = 'round'
+  const txt = String(n), unit = lang === 'ja' ? '頭' : ' deer'
+  g.lineWidth = 14; g.strokeStyle = '#3b2810'; g.fillStyle = '#fff8e6'
+  g.strokeText(txt, 30, W - 40); g.fillText(txt, 30, W - 40)
+  const w = g.measureText(txt).width; g.font = '900 48px "Hiragino Mincho ProN",serif'; g.lineWidth = 8; g.strokeText(unit, 40 + w, W - 44); g.fillText(unit, 40 + w, W - 44)
+  S.photo = c.toDataURL('image/jpeg', 0.86); S.photoN = n; S.photoSpot = spotId || null
 }
 $('#share').addEventListener('click', async () => {
   const url = location.origin + location.pathname, text = L[lang].share(S.result.best)
@@ -218,16 +236,6 @@ pad.addEventListener('pointermove', e => {
 })
 function padUp(e) { if (!fp || e.pointerId !== fp.id) return; fp = null; stick.hidden = true; if (S) S.inp = { x: 0, y: 0 } }
 pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp); pad.addEventListener('lostpointercapture', padUp)
-$('#cut').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); cutTail() })
-// もうないよ: 手のひらを見せると、列の後ろ半分が帰っていく（身軽になる。最長の記録は残る）
-function cutTail() {
-  if (!S || S.over || S.t < S.cutT || S.line.length < 6) return false
-  const n = Math.floor(S.line.length / 2), gone = S.line.splice(S.line.length - n)
-  for (const d of gone) { d.st = 'wander'; d.grace = 9; d.t = 0; const a = Math.atan2(d.x - S.px, d.z - S.pz); d.tx = clamp(d.x + Math.sin(a) * 6, -ARENA + 2, ARENA - 2); d.tz = clamp(d.z + Math.cos(a) * 6, -ARENA + 2, ARENA - 2) }
-  S.cuts++; S.cutT = S.t + 6; S.events.push(['cut', +S.t.toFixed(2), n])
-  if (!S.sim) { me.play('Wave'); S.waveT = 0.9; msg(L[lang].cutMsg(n), 900); setCount(); sfx('step', { vol: 0.4 }) }
-  return true
-}
 
 // ---- 行列 ----
 function trailAt(dist) {
@@ -310,7 +318,7 @@ function update(dt) {
     }
   }
   // ほかの観光客は行ったり来たり
-  for (const t of TOURISTS) { t.x += t.vx * dt; if (Math.abs(t.x - t.home[0]) > 5) t.vx = -t.vx; t.obs.x = t.x; t.obs.z = t.z }
+  for (const t of TOURISTS) { t.x += t.vx * dt; if (Math.abs(t.x - t.home[0]) > 3.5) t.vx = -t.vx; t.obs.x = t.x; t.obs.z = t.z }
   // 名所の前を長い行列で通る: 記念写真（写真1枚・数えるだけで流れは止めない）
   for (const sp of SPOTS) {
     const inside = Math.hypot(S.px - sp.x, S.pz - sp.z) < sp.r
@@ -323,12 +331,11 @@ function update(dt) {
     sp.inside = inside
   }
   // 時間がたつほど鹿が増える
-  if (S.R() < dt / Math.max(0.6, 1.6 - S.t / 120) && S.deer.length < 300) spawn()
+  if (S.R() < dt / Math.max(0.6, 1.6 - S.t / DUR) && S.deer.length < 200) spawn()
   if (!S.sim) {
     $('#tleft').textContent = Math.max(0, Math.ceil(S.left))
     warn(S.idleT > 0.9 ? T('stop') : close < 1.6 ? T('near') : '')
     if (S.hintT > 0) { S.hintT -= dt; if (S.hintT <= 0) hint('') }
-    $('#cut').disabled = S.t < S.cutT || S.line.length < 6
     const nx = SPOTS.find(sp => Math.hypot(S.px - sp.x, S.pz - sp.z) < sp.r + 6 && !(S.spotSeen[sp.id] > S.t - 20))
     $('#spot').textContent = nx && S.line.length >= 8 ? L[lang].spotWait(L[lang].spots[nx.id]) : ''
     if (S.waveT > 0) { S.waveT -= dt }
@@ -349,9 +356,10 @@ function render() {
   const now = performance.now(), rdt = Math.min(0.05, (now - lastT) / 1000); lastT = now
   if (S) {
     // カメラ: 斜め上の後ろから。行列が長いほど引く
-    const want = clamp(14 + S.line.length * 0.18, 14, 34)
-    S.camd += (want - S.camd) * 0.03; S.camx += (S.px - S.camx) * 0.08; S.camz += (S.pz - S.camz) * 0.08
-    camera.position.set(S.camx, S.camd * 0.9, S.camz + S.camd * 0.62); camera.lookAt(S.camx, 0, S.camz - 1)
+    // 狭い広場なので、自分と広場の真ん中の間を見て、行列が長いほど広場全体が入るまで引く
+    const want = clamp(20 + S.line.length * 0.12, 20, 30), k = 0.6 + 0.25 * clamp(1 - S.line.length / 60, 0, 1)
+    S.camd += (want - S.camd) * 0.03; S.camx += (S.px * k - S.camx) * 0.08; S.camz += (S.pz * k - S.camz) * 0.08
+    camera.position.set(S.camx, S.camd * 0.95, S.camz + S.camd * 0.5); camera.lookAt(S.camx, 0, S.camz - 1)
     me.o.position.set(S.px, 0, S.pz); me.o.rotation.y = S.face
     const moving = Math.hypot(S.vx, S.vz) > 0.4
     if (!S.over && !(S.waveT > 0)) me.play(moving ? 'Walk' : 'Idle')
@@ -366,7 +374,7 @@ function render() {
     }
   }
   herd.update(); shadows.update(herd.deer); stage.render()
-  if (S && S.snapAt > 0 && S.t >= S.snapAt) { S.snapAt = -1; if (!S.photoSpot) snapTop(null) }
+  if (S && S.snapAt > 0 && S.t >= S.snapAt) { S.snapAt = -1; if (!S.over && S.line.length > (S.photoN || 0) * (S.photoSpot ? 1.4 : 1)) snapTop(null) }
 }
 const dbg = loop(update, render)
 $('#start').addEventListener('click', () => start())
@@ -396,10 +404,9 @@ function makeBot(mode, seed) {
       // 16方向を見て、進んだ先 5m までの「行列・柵・障害物との一番近い距離」が十分ある向きのうち、鹿のいる向きに近い物を選ぶ
       const clear = (vx, vz) => { let m = 9; for (let st = 0.5; st <= 5; st += 0.5) { const x = S.px + vx * st, z = S.pz + vz * st; m = Math.min(m, ARENA - 0.8 - Math.hypot(x, z)); const h = obstacle(x, z, 0.4); if (h) m = Math.min(m, 0); for (let i = 3; i < S.line.length; i++) { const d = S.line[i]; m = Math.min(m, Math.hypot(d.x - x, d.z - z) - d.K.r - 0.3 * (st / 5)) } } return m }
       let bestA = null, bestS = -1e9
-      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, vx = Math.sin(a), vz = Math.cos(a), c = clear(vx, vz); const sc = (c < 1.0 ? -10 + c : Math.min(c, 3) * 0.6) + (vx * ax + vz * az) * 1.5 + (vx * dir.x + vz * dir.y) * 0.4; if (sc > bestS) { bestS = sc; bestA = [vx, vz] } }
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, vx = Math.sin(a), vz = Math.cos(a), c = clear(vx, vz); const sc = (c < 1.2 ? -10 + c : Math.min(c, 4) * 0.9) + (vx * ax + vz * az) * 1.3 + (vx * dir.x + vz * dir.y) * 0.4; if (sc > bestS) { bestS = sc; bestA = [vx, vz] } }
       ax = bestA[0]; az = bestA[1]
       const j = (R() - 0.5) * 0.25, c = Math.cos(j), s = Math.sin(j); const vx = ax * c - az * s, vz = ax * s + az * c; ax = vx; az = vz
-      if (S.line.length > 50 && bestS < 0 && S.t >= S.cutT) later(dly, cutTail)
     }
     const nd = { x: ax, y: az }
     later(dly, () => { dir = nd })
@@ -409,12 +416,12 @@ function sim(mode, seed, maxT = DUR + 1) {
   dbg.pause(true)
   start(seed, { sim: true }); S.bot = makeBot(mode, seed)
   while (!S.over && S.t < maxT) update(1 / 30)
-  const r = { mode, seed, best: S.best, why: S.why, t: Math.round(S.t), spots: S.spots, cuts: S.cuts }
+  const r = { mode, seed, best: S.best, why: S.why, t: Math.round(S.t), spots: S.spots }
   S = null; herd.deer.length = 0; dbg.pause(false); start(5, { preview: true }); show('title')
   return r
 }
 window.__ndC = {
-  dbg, get S() { return S }, sim, cutTail,
+  dbg, get S() { return S }, sim,
   autoplay: (mode = 'avoid', seed = 1) => { if (S) S.bot = makeBot(mode, seed) },
   endNow: () => { if (S && !S.over) out('closed') },
   world: () => S ? { px: S.px, pz: S.pz, line: S.line.length, best: S.best, over: S.over, t: S.t, why: S.why } : null,
